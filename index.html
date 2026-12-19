@@ -178,6 +178,16 @@ textarea {display:block;width:100%;min-height:130px;padding:12px 14px;resize:ver
 
 .blank-mark {background:#f0d2cf;color:var(--red);border-radius:4px;padding:0 3px}
 
+/* Passage marking and dictation */
+.passage {white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);background:#fffaf6;border-radius:12px;padding:clamp(14px,2.5vw,23px);line-height:1.95;font-size:17px;margin:14px 0 16px}
+.select-passage {user-select:text;-webkit-user-select:text;cursor:text}
+.select-passage:focus-visible {outline:2px solid var(--red-line);outline-offset:2px}
+.selected-mark {background:#f8d780;color:#48320c;border-radius:3px}
+.cloze-mark {background:#f4dfdc;color:var(--red-dark);border-radius:3px;letter-spacing:.04em}
+.mark-tools {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 16px}
+.hint-passage {background:#fff8dc;border-color:#e9d8a0}
+#dict-input {min-height:170px}
+
 </style>
   
   
@@ -2911,7 +2921,8 @@ window.BANK = {
           "text": "习近平新时代中国特色社会主义思想坚持把马克思主义基本原理同中华优秀传统文化相结合，不断夯实马克思主义中国化时代化的历史基础和群众基础。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "习近平新时代中国特色社会主义思想是马克思主义基本原理同中国具体实际相结合、同中华优秀传统文化相结合的重大成果，是坚持“两个结合”的光辉典范。\n“两个结合”是对坚持和发展马克思主义作出的重大理论贡献。\n习近平新时代中国特色社会主义思想坚持把马克思主义基本原理同中国具体实际相结合，用马克思主义之“矢”去射新时代中国之“的”。\n习近平新时代中国特色社会主义思想坚持把马克思主义基本原理同中华优秀传统文化相结合，不断夯实马克思主义中国化时代化的历史基础和群众基础。"
     },
     {
       "id": "s02",
@@ -2943,7 +2954,8 @@ window.BANK = {
           "text": "合、认识论和方法论相统一的鲜明特色，共同构成了习近平新时代中国特色社会主义思想的科学体系。",
           "section": "一，凝结着我们党认识世界、改造世界的宝贵经验和重大成果，体现了理论和实际相结"
         }
-      ]
+      ],
+      "passage": "习近平新时代中国特色社会主义思想，从理论和实践的结合上科学回答了新时代坚持和发展什么样的中国特色社会主义、怎样坚持和发展中国特色社会主义，建设什么样的社会主义现代化强国、怎样建设社会主义现代化强国，建设什么样的长期执政的马克思主义政党、怎样建设长期执政的马克思主义政党等重大时代课题，以崭新的思想内容丰富发展了马克思主义，形成了完整的科学体系。\n习近平新时代中国特色社会主义思想内涵十分丰富，“十个明确”“十四个坚持”“十三个方面成就”概括了习近平新时代中国特色社会主义思想的主要内容。\"六个必须坚持\",是习近平新时代中国特色社会主义思想的世界观、方法论和贯穿其中的立场观点方法的重要体现。\n“十个明确”“十四个坚持”“十三个方面成就”“六个必须坚持”内在贯通、有机统一，凝结着我们党认识世界、改造世界的宝贵经验和重大成果，体现了理论和实际相结合、认识论和方法论相统一的鲜明特色，共同构成了习近平新时代中国特色社会主义思想的科学体系。"
     },
     {
       "id": "s03",
@@ -2970,7 +2982,8 @@ window.BANK = {
           "text": "习近平新时代中国特色社会主义思想，是全党全国各族人民为实现中华民族伟大复兴而奋斗的行动指南，是新时代党和国家事业发展的根本遵循。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "习近平新时代中国特色社会主义思想是当代中国马克思主义、二十一世纪马克思主义，是中华文化和中国精神的时代精华，实现了马克思主义中国化时代化新的飞跃。\n习近平新时代中国特色社会主义思想继承和发展马克思列宁主义、毛泽东思想、邓小平理论、“三个代表”重要思想、科学发展观，是马克思主义在当代中国发展的最新理论成果，开辟了马克思主义中国化时代化新境界。\n习近平新时代中国特色社会主义思想，把马克思主义基本原理同中国具体实际相结合、同中华优秀传统文化相结合，是中华民族的文化主体性最有力的体现，是中华文化和中国精神的时代精华。\n习近平新时代中国特色社会主义思想，是全党全国各族人民为实现中华民族伟大复兴而奋斗的行动指南，是新时代党和国家事业发展的根本遵循。"
     },
     {
       "id": "s04",
@@ -3007,7 +3020,8 @@ window.BANK = {
           "text": "新时代新征程上把中国特色社会主义事业推向前进，必须深刻领悟“两个确立”的决定性意义，增强“四个意识”、坚定“四个自信”、做到“两个维护”,确保全党团结统一和行动一致，凝聚起万众一心、砥砺前行的磅礴力量。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "坚强的领导核心和科学的理论指导是关乎党和国家前途命运、党和人民事业成败的根本性问题。“两个确立”,是党在新时代取得的重大政治成果，对新时代党和国家事业发展、对推进中华民族伟大复兴历史进程具有决定性意义。(2) 党的十八大以来，以习近平同志为核心的党中央统筹中华民族伟大复兴战略全局和世界百年未有之大变局，党和国家事业取得历史性成就、发生历史性变革，推动我国迈上全面建设社会主义现代化国家新征程。\n新时代的伟大变革，是在以习近平同志为核心的党中央坚强领导下、在习近平新时代中国特色社会主义思想指引下全党全军全国各族人民团结奋斗取得的。\n新时代的伟大实践充分证明，“两个确立”是新时代党和国家事业取得历史性成就、发生历史性变革的决定性因素，是党和人民应对一切不确定性的最大确定性、最大底气、最大保证。\n新时代新征程上把中国特色社会主义事业推向前进，必须深刻领悟“两个确立”的决定性意义，增强“四个意识”、坚定“四个自信”、做到“两个维护”,确保全党团结统一和行动一致，凝聚起万众一心、砥砺前行的磅礴力量。"
     },
     {
       "id": "s05",
@@ -3069,7 +3083,8 @@ window.BANK = {
           "text": "新时代的伟大变革，在党史、新中国史、改革开放史、社会主义发展史、中华民族发展史上具有里程碑意义。",
           "section": "三、 新时代伟大变革及其里程碑意义"
         }
-      ]
+      ],
+      "passage": "一 、中国特色社会主义新时代是我国发展新的历史方位\n中国特色社会主义进入新时代，是长期以来特别是党的十八大以来我们党领导人民不懈奋斗的必然结果，是我们党在科学把握形势和实践发展变化基础上作出的重大判断。\n中国特色社会主义新时代，是承前启后、继往开来、在新的历史条件下继续夺取中国特色社会主义伟大胜利的时代，是决胜全面建成小康社会、进而全面建设社会主义现代化强国的时代。\n中国特色社会主义进入新时代，是我国社会主要矛盾发生新变化的反映，是党的主要任务发生新变化的反映，是中国和世界关系发生新变化的反映。\n二、 社会主要矛盾变化是关系全局的历史性变化\n人类社会是在矛盾运动中不断向前发展的，社会主要矛盾是各种社会矛盾的主要根源和集中反映，在社会矛盾运动中居于主导地位。\n我国社会主要矛盾已经转化为人民日益增长的美好生活需要和不平衡不充分的发展之间的矛盾\n新时代我国社会主要矛盾的变化，反映了社会发展的客观实际，明确了解决当代中国发展主要问题的根本着力点。\n新时代我国社会主要矛盾的变化，是关系全局的历史性变化，对党和国家工作提出了许多新要求。\n新时代我国社会主要矛盾的变化，是在社会主义初级阶段中发生的变化，没有改变对我国社会主义所处历史阶段的判断。\n三、 新时代伟大变革及其里程碑意义\n党的十八大前，党内存在不少落实党的领导弱化、虚化、淡化问题，一些地方和部门形式主义、官僚主义、享乐主义和奢靡之风屡禁不止，经济结构性体制性矛盾突出，人对中国特色社会主义政治制度自信不足，资源环境约束趋紧。\n面对这些突出矛盾和问题，以习近平同志为核心的党中央推进一系列变革性实践，推动新时代中国特色社会主义事业取得一系列突破性进展：党的领导全面加强，党中央权威和集中统一领导得到有力保证，全面从严治党不断深化，把握新发展阶段、贯彻新发展理念、构建新发展格局，全面深化改革开放，全过程人民民主得到全面发展等。\n新时代的伟大变革，在党史、新中国史、改革开放史、社会主义发展史、中华民族发展史上具有里程碑意义。"
     },
     {
       "id": "s06",
@@ -3111,7 +3126,8 @@ window.BANK = {
           "text": "包括全面深化改革、全面依法治国、全面从严治党和为全面建设社会主义现代化国家。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "中国特色社会主义事业是全面发展、全面进步的事业。党的十八大以来，我们党形成并统筹推进“五位一体”总体布局，形成并协调推进“四个全面”战略布局。“五位一体”总体布局和“四个全面”战略布局相互促进、统筹联动，从全局上确立了新时代坚持和发展中国特色社会主义的战略规划和部署。\n中国特色社会主义事业总体布局，是我们党对社会主义建设规律在实践和认识上不断深化的重要成果。经济、政治、文化、社会和生态文明建设的“五位一体”是重大理论和实践创新，更带来了发展理念和发展方式的深刻转变。\n“四个全面”战略布局，是新的时代条件下坚持和发展中国特色社会主义、推进改革开放和社会主义现代化建设的战略抉择。包括全面深化改革、全面依法治国、全面从严治党和为全面建设社会主义现代化国家。"
     },
     {
       "id": "s07",
@@ -3203,7 +3219,8 @@ window.BANK = {
           "text": "中国式现代化为广大发展中国家提供了全新选择。",
           "section": "四、 中国式现代化创造了人类文明新形态"
         }
-      ]
+      ],
+      "passage": "一、 中国式现代化是中国共产党领导人民长期探索和实践的重大成果\n为了实现现代化，中华民族许多有识之士进行了长期奋斗，作出了难能可贵的努力。\n新民主主义革命时期，我们党团结带领人民进行革命斗争，取得新民主主义革命的胜利，为实现现代化创造了根本社会条件。\n社会主义革命和建设时期，我们党带领人民完成了社会主义革命、推进了社会主义建设，为现代化建设奠定了根本政治前提和制度基础，提供了宝贵经验、理论准备、物质基础。\n改革开放和社会主义现代化建设新时期，我们党作出把党和国家工作中心转移到经济建设上来、实行改革开放的历史性决策，开启了中国式现代化的新长征。\n进入新时代，我们党围绕解决现代化建设中存在的突出矛盾和问题，不断实现理论和实践上的创新突破，成功推进和拓展了中国式现代化。\n中国式现代化是我们党领导全国各族人民在长期探索和实践中取得的重大成果。\n二、 中国式现代化的中国特色\n中国式现代化，是中国共产党领导的社会主义现代化，既有各国现代化的共同特征，更有基于自己国情的中国特色。中国式现代化五个方面的中国特色，深刻揭示了中国式现代化的科学内涵，这是理论概括，也是实践要求。\n中国式现代化是人口规模巨大的现代化。\n中国式现代化是全体人民共同富裕的现代化。\n中国式现代化是物质文明和精神文明相协调的现代化。\n中国式现代化是人与自然和谐共生的现代化。\n中国式现代化是走和平发展道路的现代化。\n三、 中国式现代化的本质要求中国式现代化的本质要求是：坚持中国共产党领导，坚持中国特色社会主义，实现高质量发展，发展全过程人民民主，丰富人民精神世界，实现全体人民共同富裕，促进人与自然和谐共生，推动构建人类命运共同体，创造人类文明新形态。\n四、 中国式现代化创造了人类文明新形态\n中国式现代化提供了一种全新的现代化模式。\n中国式现代化是对西方式现代化理论和实践的重大超越。(3) 中国式现代化为广大发展中国家提供了全新选择。"
     },
     {
       "id": "s08",
@@ -3235,7 +3252,8 @@ window.BANK = {
           "text": "坚持发扬斗争精神。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "坚持和加强党的全面领导。\n坚持中国特色社会主义道路。\n坚持以人民为中心的发展思想。\n坚持深化改革开放。\n坚持发扬斗争精神。"
     },
     {
       "id": "s09",
@@ -3292,7 +3310,8 @@ window.BANK = {
           "text": "中国共产党能够集中全党全国力量、凝聚全民族共同意志，在各项事业中发挥总揽全局、协调各方的作用，确保中国特色社会主义制度的显著优势充分彰显。",
           "section": "二、 中国共产党领导是中国特色社会主义制度的最大优势"
         }
-      ]
+      ],
+      "passage": "一、 中国最大的国情就是中国共产党的领导\n中国共产党是中国特色社会主义事业的坚强领导核心。没有中国共产党，就没有新中国，就没有中国特色社会主义。\n中国共产党的领导地位是在历史奋斗中形成的。\n中国共产党领导是人民当家作主的可靠保障。\n中国共产党领导关系中国特色社会主义的性质、方向和命运。\n中国共产党领导是实现中华民族伟大复兴的根本保证。\n二、 中国共产党领导是中国特色社会主义制度的最大优势\n我国国家制度和国家治理体系具有多方面的显著优势，其中最大优势是中国共产党领导。\n中国共产党以马克思主义作为行动指南，在实践中不断推进马克思主义中国化时代化，为坚持和完善中国特色社会主义制度提供强大理论优势。\n中国共产党的自身优势是中国特色社会主义制度优势的主要来源。\n中国共产党能够集中全党全国力量、凝聚全民族共同意志，在各项事业中发挥总揽全局、协调各方的作用，确保中国特色社会主义制度的显著优势充分彰显。"
     },
     {
       "id": "s09q1",
@@ -3329,7 +3348,8 @@ window.BANK = {
           "text": "中国共产党领导是实现中华民族伟大复兴的根本保证。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "中国最大的国情就是中国共产党的领导，中国共产党是中国特色社会主义事业的坚强领导核心。没有中国共产党，就没有新中国，就没有中国特色社会主义。\n中国共产党的领导地位是在历史奋斗中形成的。\n中国共产党领导是人民当家作主的可靠保障。\n中国共产党领导关系中国特色社会主义的性质、方向和命运。\n中国共产党领导是实现中华民族伟大复兴的根本保证。"
     },
     {
       "id": "s09q2",
@@ -3381,7 +3401,8 @@ window.BANK = {
           "text": "维护党中央权威和集中统一领导",
           "section": ""
         }
-      ]
+      ],
+      "passage": "中国共产党是最高政治领导力量\n作为最高的政治力量，得到了最广大人民群众的支持和拥护，得到了各民主党派、各团体、各阶层、各界人士的支持和拥护。\n是由我国的国家性质和政治制度体系决定的\n党的领导是全面的、系统的、整体的\n全面的，体现在领导对象、领导内容、领导过程、领导方式上。\n系统的，体现在党在推进各项事业发展中发挥着把方向，谋大局、定政策、促改革的作用。通过总揽全局，协调各方；把党的领导落实到国家治理各领域、各方面、各环节。\n整体的，体现在党要完整发挥领导功能，无论是党的中央组织还是地方组织，基层组织，都要按照党章的规定发挥各自的作用。\n维护党中央权威和集中统一领导"
     },
     {
       "id": "s09q3",
@@ -3413,7 +3434,8 @@ window.BANK = {
           "text": "维护党中央权威和集中统一领导，同坚持党的民主集中制是完全一致的。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "党中央集中统一领导是党的领导的最高原则，是党保持团结统一和强大战斗力不断取得胜利的关键所在。\n维护党中央权威和集中统一领导，是一个成熟的马克思主义执政党的重大建党原则。\n维护党中央权威和集中统一领导，必须坚决贯彻党的理论、路线方针政策和党中央决策部署。\n维护党中央权威和集中统一领导，最关键的是坚决维护习近平同志党中央的核心、全党的核心地位。\n维护党中央权威和集中统一领导，同坚持党的民主集中制是完全一致的。"
     },
     {
       "id": "s10",
@@ -3480,7 +3502,8 @@ window.BANK = {
           "text": "坚持人民立场，就要热爱人民、尊重人民、敬畏人民。",
           "section": "三、 人民立场是中国共产党的根本政治立场"
         }
-      ]
+      ],
+      "passage": "中国共产党来自人民、依靠人民，党的一切奋斗都是为了人民。\n一、 人民是历史的创造者，是真正的英雄\n人民是创造历史的真正动力，是历史发展和社会进步的主体力量。\n如何认识人民群众在历史上的作用，是社会历史观的重大问题。历史唯物主义认为，人民是历史的创造者，在创造历史中起决定性作用，第一次彻底解决了这个重大问题。\n尊重人民历史地位，充分发挥人民主体作用，这是总结党的百年奋斗历史经验得出的重要结论。\n二、 打江山、守江山，守的是人民的心\n民心是最大的政治，决定事业兴衰成败。\n人民在一个国家的地位是由这个国家的政权性质决定的。\n江山就是人民，人民就是江山，这是由我们党的性质、宗旨决定的。\n三、 人民立场是中国共产党的根本政治立场\n人民立场是中国共产党的根本政治立场，是我们党区别于其他政党的显著标志。\n坚持人民立场，就要始终牢记党的初心和使命。\n坚持人民立场，就要始终保持党同人民群众的血肉联系。(4) 坚持人民立场，就要热爱人民、尊重人民、敬畏人民。"
     },
     {
       "id": "s11",
@@ -3512,7 +3535,8 @@ window.BANK = {
           "text": "推动全体人民共同富裕与促进人的全面发展是高度统一的。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "共同富裕是中国特色社会主义的本质要求，是中国式现代化的重要特征。\n实现共同富裕不仅是经济问题，而且是关系党的执政基础的重大政治问题。\n要从全局角度来把握共同富裕。\n扎实推进共同富裕，必须坚持正确的原则和科学的思路。\n推动全体人民共同富裕与促进人的全面发展是高度统一的。"
     },
     {
       "id": "s12",
@@ -3549,7 +3573,8 @@ window.BANK = {
           "text": "新时代的改革开放是全方位、深层次、根本性的，取得的成就是历史性、革命性、开创性的。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "新时代全面深化改革开放，就其艰巨性、复杂性和系统性来说，是一场深刻的革命。\n全面深化改革开放是涉险滩、闯难关的变革。\n面对改革开放进入攻坚期和深水区的新形势、新要求，以习近平同志为核心的党中央以巨大的政治勇气打响改革攻坚战。着力解决新矛盾、应对新挑战，把全面深化改革开放引向深入。\n全面深化改革开放是在多年改革开放基础上的深化，是一场全面、系统、整体的制度创新。\n新时代的改革开放是全方位、深层次、根本性的，取得的成就是历史性、革命性、开创性的。"
     },
     {
       "id": "s13",
@@ -3626,7 +3651,8 @@ window.BANK = {
           "text": "推动高质量发展，要更好统筹质的有效提升和量的合理增长，始终坚持质量第一、效益优先。",
           "section": "二、 以新发展理念引领高质量发展"
         }
-      ]
+      ],
+      "passage": "一、 贯彻新发展理念是关系我国发展全局的一场深刻变革\n贯彻新发展理念是新时代我国发展壮大的必由之路。新时代抓发展，必须更加突出发展理念，坚定不移贯彻创新、协调、绿色、开放、共享的新发展理念。\n发展理念是发展行动的先导，新发展理念具有丰富的科学内涵和具体的实践要求。\n创新是引领发展的第一动力，创新发展注重的是解决发展动力问题。\n协调是持续健康发展的内在要求，协调发展注重的是解决发展不平衡问题。\n绿色是永续发展的必要条件和人民对美好生活追求的重要体现，绿色发展注重的是解决人与自然和谐共生问题。\n开放是国家繁荣发展的必由之路，开放发展注重的是解决发展内外联动问题。\n共享是中国特色社会主义的本质要求，共享发展注重的是解决社会公平正义问题。\n新发展理念是一个系统的理论体系，深化了我们党对中国特色社会主义经济发展规律的认识，开拓了中国特色社会主义政治经济学新境界。\n新发展理念是引领我国发展全局深刻变革的科学指引，必须完整、准确、全面地理解和把握。\n二、 以新发展理念引领高质量发展\n高质量发展是全面建设社会主义现代化国家的首要任务，是遵循经济规律发展的必然要求。\n高质量发展，是能够很好满足人民日益增长的美好生活需要的发展，是体现新发展理念的发展，是创新成为第一动力、协调成为内生特点、绿色成为普遍形态、开放成为必由之路、共享成为根本目的的发展。\n高质量发展关系我国社会主义现代化建设全局，具有重大战略意义：为全面建设社会主义现代化国家提供更为坚实的物质基础，是不断满足人民对美好生活需要的重要保证。(4) 推动高质量发展，要更好统筹质的有效提升和量的合理增长，始终坚持质量第一、效益优先。"
     },
     {
       "id": "s14",
@@ -3648,7 +3674,8 @@ window.BANK = {
           "text": "要毫不动摇巩固和发展公有制经济，毫不动摇鼓励、支持、引导非公有制经济发展。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "将公有制为主体、多种所有制经济共同发展，按劳分配为主体、多种分配方式并存，社会主义市场经济体制等共同作为社会主义基本经济制度。\n公有制经济和非公有制经济都是社会主义市场经济的重要组成部分，都是我国经济社会发展的重要基础。要毫不动摇巩固和发展公有制经济，毫不动摇鼓励、支持、引导非公有制经济发展。"
     },
     {
       "id": "s15",
@@ -3675,7 +3702,8 @@ window.BANK = {
           "text": "全球科技创新进入空前密集活跃期，新一轮科技革命和产业变革正在重构全球创新版图、重塑全球经济结构，教育、科技、人才在综合国力竞争中的关键地位更加凸显。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "建设教育强国、科技强国、人才强国具有内在一致性和相互支撑性。\n中国共产党历来高度重视教育、科技、人才事业。\n经过长期努力，我国已建成世界上规模最大的教育体系，我国进入创新型国家行列，已经发展成为全球规模最宏大、门类最齐全的人才资源大国。\n全球科技创新进入空前密集活跃期，新一轮科技革命和产业变革正在重构全球创新版图、重塑全球经济结构，教育、科技、人才在综合国力竞争中的关键地位更加凸显。"
     },
     {
       "id": "s16",
@@ -3742,7 +3770,8 @@ window.BANK = {
           "text": "全过程人民民主是最管用的民主。",
           "section": "三、 全过程人民民主是最广泛、最真实、最管用的民主"
         }
-      ]
+      ],
+      "passage": "一、 全过程人民民主是社会主义民主政治的伟大创造\n全过程人民民主是过程民主和成果民主的统一。\n全过程人民民主是程序民主和实质民主的统一\n全过程人民民主是直接民主和间接民主的统一。\n全过程人民民主是人民民主和国家意志的统一。\n二、 全过程人民民主是全链条、全方位、全覆盖的民主\n全过程人民民主是全链条的民主。在民主选举环节，人民通过选举、投票行使权利；在民主协商环节，人民在重大决策之前和决策实施之中进行充分协商。\n全过程人民民主是全方位的民主。\n全过程人民民主是全覆盖的民主。贯穿“五位一体”总体布局和“四个全面”战略布局的方方面面，是各方面民主的有机统一。\n三、 全过程人民民主是最广泛、最真实、最管用的民主\n全过程人民民主是最广泛的民主。\n全过程人民民主是最真实的民主\n全过程人民民主是最管用的民主。"
     },
     {
       "id": "s17",
@@ -3769,7 +3798,8 @@ window.BANK = {
           "text": "必须坚决贯彻落实新时代党的宗教工作理论和方针政策，坚持我国宗教中国化方向，构建积极健康的宗教关系。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "民族团结是我国各族人民的生命线，中华民族共同体意识是民族团结之本。\n铸牢中华民族共同体意识，就是要引导各族人民牢固树立休戚与共、荣辱与共、生死与共、命运与共的共同体理念。\n宗教工作在党和国家工作全局中具有特殊重要性。必须坚决贯彻落实新时代党的宗教工作理论和方针政策，坚持我国宗教中国化方向，构建积极健康的宗教关系。"
     },
     {
       "id": "s18",
@@ -3791,7 +3821,8 @@ window.BANK = {
           "text": "党的十八大以来，以习近平同志为核心的党中央从坚持和发展中国特色社会主义的全局和战略高度定位法治、布局法治、厉行法治，把全面依法治国纳入“四个全面”战略布局，推动社会主义法治国家建设取得历史性成就。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "历史和现实告诉我们，法治兴则国兴，法治强则国强。\n全面依法治国，是完善和发展中国特色社会主义制度、推进国家治理体系和治理能力现代化的重要方面，是坚持和发展中国特色社会主义的本质要求和重要保障。\n党的十八大以来，以习近平同志为核心的党中央从坚持和发展中国特色社会主义的全局和战略高度定位法治、布局法治、厉行法治，把全面依法治国纳入“四个全面”战略布局，推动社会主义法治国家建设取得历史性成就。"
     },
     {
       "id": "s19",
@@ -3863,7 +3894,8 @@ window.BANK = {
           "text": "互联网是意识形态工作的主阵地、主战场、最前沿，管好用好互联网是新形势下做好新闻舆论工作的关键。",
           "section": "三、 积极塑造主流舆论新格局"
         }
-      ]
+      ],
+      "passage": "一、 坚持马克思主义在意识形态领域指导地位的根本制度\n坚持马克思主义在意识形态领域指导地位的根本制度是历史的结论。\n坚持马克思主义在意识形态领域指导地位的根本制度，是坚持和巩固我国社会主义制度、保证我国文化建设正确方向的必然要求。\n党的十八大以来，以习近平同志为核心的党中央将意识形态工作作为党的一项极端重要的工作，使我国意识形态领域形势发生了全局性、根本性转变。\n二、 大力加强马克思主义理论建设\n加强马克思主义理论建设，是不断巩固马克思主义在意识形态领域的指导地位、不断巩固全党全国人民团结奋斗的共同思想基础的必然要求。\n坚持用马克思主义特别是中国化时代化的马克思主义武装全党、教育人民、指导实践。\n深化马克思主义理论研究和建设。\n加快构建中国特色哲学社会科学。坚持以马克思主义为指导，是当代中国哲学社会科学区别于其他哲学社会科学的根本标志。\n三、 积极塑造主流舆论新格局\n新闻舆论工作处在意识形态斗争前沿，是治国理政、定国安邦的大事。舆论导向正确，就能凝聚人心、汇聚力量，推动事业发展；舆论导向错误，就会动摇人心、瓦解斗志，危害党和人民事业。\n新闻舆论工作有鲜明的意识形态属性，坚持正确的政治方向是做好新闻舆论工作的第一位要求。\n新闻媒体是社会舆论的发射器和放大器，做大做强主流舆论阵地，对推进社会主义现代化事业的顺利发展具有重要意义。\n互联网是意识形态工作的主阵地、主战场、最前沿，管好用好互联网是新形势下做好新闻舆论工作的关键。"
     },
     {
       "id": "s20",
@@ -3925,7 +3957,8 @@ window.BANK = {
           "text": "美丽中国建设迈出重大步伐，绿水青山就是金山银山理念深入人心，绿色成为新时代中国的鲜明底色。",
           "section": "三、 把生态文明建设摆在全局工作的突出位置"
         }
-      ]
+      ],
+      "passage": "一、 生态兴则文明兴\n生态环境变化直接影响文明的兴衰演替。\n生态文明是人类文明发展的历史趋势。\n中华民族向来尊重自然、热爱自然，绵延 5000 多年的中华文明孕育着丰富的生态文化。\n二、 绿水青山就是金山银山\n表面上看，生态环境保护和经济发展是矛盾对立的关系，但从根本上讲，二者是辩证统一、相辅相成的关系。\n绿水青山既是自然财富、生态财富，又是社会财富、经济财富。(3) 处理好绿水青山和金山银山的关系，关键在人，关键在思路。\n三、 把生态文明建设摆在全局工作的突出位置\n生态文明建设战略地位更加凸显。。把“生态文明建设”纳入“五位一体”总体布局，把“坚持人与自然和谐共生”纳入新时代坚持和发展中国特色社会主义的基本方略。\n生态文明制度体系更加健全。\n污染防治和生态保护更加有力。\n美丽中国建设迈出重大步伐，绿水青山就是金山银山理念深入人心，绿色成为新时代中国的鲜明底色。"
     },
     {
       "id": "s21",
@@ -3952,7 +3985,8 @@ window.BANK = {
           "text": "继续促进可持续发展，把一个清洁美丽的世界留给子孙后代，需要国际社会加强合作，以人民福祉为中心，书写人与自然和谐共生的美好画卷。",
           "section": ""
         }
-      ]
+      ],
+      "passage": "积极参与全球气候治理。\n积极推进全球生物多样性治理。\n积极打造绿色“一带一路”。\n继续促进可持续发展，把一个清洁美丽的世界留给子孙后代，需要国际社会加强合作，以人民福祉为中心，书写人与自然和谐共生的美好画卷。"
     }
   ],
   "chapters": [
@@ -3983,7 +4017,10 @@ const bank = window.BANK;
 const choiceById = new Map(bank.choices.map(q => [q.id, q]));
 const topicById = new Map(bank.subjects.map(t => [t.id, t]));
 const fieldById = new Map();
-bank.subjects.forEach(t => t.fields.forEach(f => fieldById.set(f.id, {topic:t, field:f})));
+bank.subjects.forEach(t => {
+  t.fields.forEach(f => fieldById.set(f.id, {topic:t, field:f}));
+  fieldById.set(t.id, {topic:t, field:{id:t.id,text:subjectText(t)}});
+});
 const icons = {
   book:'<path d="M12 6.5c-3-2.4-6.5-2.8-10-1.5v13c3.5-1.3 7-.9 10 1.5 3-2.4 6.5-2.8 10-1.5V5c-3.5-1.3-7-.9-10 1.5Z"/><path d="M12 6.5v13"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -4023,6 +4060,9 @@ let wrongKind='all', wrongChapter='all', search='', sort='recent', wrongLayout='
 let selectedFields = new Set(), answerSet = new Set(), feedback='', revealed=false;
 let session = stats.session;
 if (session && !validSession(session)) {session=null;stats.session=null;save();}
+if (session && session.kind==='subject' && session.flowVersion!==2) {
+  initItem();persistSession();
+}
 function validSession(s) {
   if (!s || !Array.isArray(s.items) || !s.items.length || !['choice','subject'].includes(s.kind) ||
       !Number.isInteger(s.index) || s.index<0 || s.index>=s.items.length) return false;
@@ -4113,7 +4153,7 @@ function configHome() {
     (mode==='choice'?'<div class="field"><label for="type">选择题类型</label><select id="type" data-change="type">'+
       [['all','全部题型'],['single','单选题'],['multi','多选题']].map(([v,l])=>'<option value="'+v+'" '+(type===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div>':'')+
     '<div class="field" '+(mode==='subject'?'style="grid-column:1 / -1"':'')+'><label for="scope">练习范围</label><select id="scope" data-change="scope">'+rangeOpts+'</select></div></div>'+
-    (mode==='subject'?'<p class="subtle" style="margin:-8px 0 17px">每个专题可自行勾选要挖空的句子，完成三次抄写后默写。</p>':'')+
+    (mode==='subject'?'<p class="subtle" style="margin:-8px 0 17px">在完整文段中标记文字，先抄写并挖空默写，再根据标题默写全文。</p>':'')+
     '<div class="field"><div class="field-label">练习数量</div><div class="qty-row">'+
     [5,10,20].map(v=>'<button class="preset '+(qty===v?'selected':'')+'" data-act="preset" data-qty="'+v+'">'+v+' 题</button>').join('')+
     '<div class="number-box"><button aria-label="减少题数" data-act="step" data-step="-1">'+ico('minus',15)+'</button><input aria-label="自定义题数" id="qty" type="number" min="1" max="'+Math.max(1,list.length)+'" value="'+esc(qty)+'"><button aria-label="增加题数" data-act="step" data-step="1">'+ico('plus',15)+'</button></div></div>'+
@@ -4185,15 +4225,17 @@ function statsView() {
 function persistSession() {stats.session=session;save();}
 function initItem() {
   session.stage=session.kind==='choice'?'choice':'select';
-  session.selection=[]; session.submitted=false; session.resultCorrect=false;
-  session.fields=[]; session.draftFields=[]; session.draftBlanks={}; session.blanks={}; session.fieldIndex=0; session.round=1;
-  session.draft=''; session.problem=''; session.revealed=false; session.itemWrong=0;
+  session.selection=[];session.submitted=false;session.resultCorrect=false;
+  session.fields=[];session.draftFields=[];session.draftBlanks={};session.blanks={};
+  session.fieldIndex=0;session.round=1;session.draft='';session.problem='';session.revealed=false;session.itemWrong=0;
   if (session.kind==='subject') {
+    session.flowVersion=2;session.marks=[];session.hintChars=0;
     const item=session.items[session.index], topic=topicById.get(item.id);
-    if (item.fieldId && fieldById.has(item.fieldId) && fieldById.get(item.fieldId).topic.id===topic.id) {
-      session.fields=[item.fieldId]; session.stage='copy';
-      session.blanks[item.fieldId]=(stats.wrong[item.fieldId]||{}).blank||'';
-    } else session.draftFields=topic.fields.length?[topic.fields[0].id]:[];
+    if (item.fieldId && item.fieldId!==topic.id && fieldById.has(item.fieldId)) {
+      const phrase=fieldById.get(item.fieldId).field.text;
+      const at=subjectText(topic).indexOf(phrase);
+      if (at>=0) session.marks=[[at,at+phrase.length]];
+    }
   }
 }
 function begin(kind, items) {
@@ -4238,38 +4280,96 @@ function choicePlayer() {
       (q.type==='multi'?'<button id="submit-choice" class="primary" data-act="submit-choice" '+(!selected.size?'disabled':'')+'>提交答案</button>':
       '<span class="subtle">勾选选项后立即显示结果</span>'))+'</div></section>';
 }
-function subjectPlayer() {
+function subjectText(topic) {return topic.passage || topic.fields.map(f=>f.text).join('');}
+function mergeMarks(ranges, length) {
+  const sorted=(ranges||[]).map(r=>[Math.max(0,Math.min(length,Number(r[0])||0)),Math.max(0,Math.min(length,Number(r[1])||0))])
+    .filter(r=>r[1]>r[0]).sort((a,b)=>a[0]-b[0]);
+  const out=[];
+  for (const r of sorted) {
+    const last=out[out.length-1];
+    if (last && r[0]<=last[1]) last[1]=Math.max(last[1],r[1]);
+    else out.push(r.slice());
+  }
+  return out;
+}
+function markedPassage(text, ranges, masked) {
+  let out='', at=0;
+  for (const [start,end] of mergeMarks(ranges,text.length)) {
+    out+=esc(text.slice(at,start));
+    const part=text.slice(start,end);
+    // Keep punctuation in the same position when a marked span is hidden.
+    const display=masked?Array.from(part,c=>/[\p{P}\p{S}\s]/u.test(c)?esc(c):'＿').join(''):esc(part);
+    out+='<mark class="'+(masked?'cloze-mark':'selected-mark')+'">'+display+'</mark>';
+    at=end;
+  }
+  return out+esc(text.slice(at));
+}
+function fullNormalize(s) {
+  return String(s||'').normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s/g,'');
+}
+function writingSource() {
   const t=topicById.get(session.items[session.index].id);
-  const stage=session.stage;
+  return {topic:t,text:subjectText(t)};
+}
+function selectionOffsets() {
+  const el=document.getElementById('mark-passage'), sel=window.getSelection();
+  if (!el || !sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const range=sel.getRangeAt(0);
+  if (!el.contains(range.startContainer)||!el.contains(range.endContainer)) return null;
+  const before=document.createRange();
+  before.selectNodeContents(el);before.setEnd(range.startContainer,range.startOffset);
+  const start=before.toString().length;
+  before.setEnd(range.endContainer,range.endOffset);
+  const end=before.toString().length;
+  return end>start?[start,end]:null;
+}
+let pendingSelection=null;
+document.addEventListener('selectionchange',()=>{
+  const current=selectionOffsets();
+  if (current) pendingSelection=current;
+  else if (window.getSelection()&&!window.getSelection().isCollapsed) pendingSelection=null;
+});
+function subjectPlayer() {
+  const {topic:t,text}=writingSource(), stage=session.stage;
+  const marks=mergeMarks(session.marks,text.length);
   let body='';
+  const note=session.problem?'<div class="feedback bad" role="status"><b>还需核对</b>'+esc(session.problem)+'</div>':'';
   if (stage==='select') {
-    const draft=new Set(session.draftFields||[]);
-    body='<p class="subtle">勾选句子，可在原句中指定要挖空的词句。留空则挖空整句。每句先抄写三次，再进行默写。</p>'+
-      '<div class="inline-tools"><span id="selected-count" class="tag red">已选 '+draft.size+' / '+t.fields.length+' 句</span>'+
-      '<div><button class="link-btn" data-act="all-fields">全选</button> · <button class="link-btn" data-act="clear-fields">清空</button></div></div>'+
-      '<div class="field-list">'+t.fields.map((f,i)=>'<div><label class="field-choice"><input type="checkbox" name="field" value="'+esc(f.id)+'" '+
-        (draft.has(f.id)?'checked':'')+'><span><small>句子 '+(i+1)+(f.section?' · '+esc(f.section):'')+'</small>'+esc(f.text)+'</span></label>'+
-        '<div class="blank-config" '+(!draft.has(f.id)?'hidden':'')+'><label for="blank-'+esc(f.id)+'">自定义挖空词句（可选）</label>'+
-        '<input class="text-input" id="blank-'+esc(f.id)+'" data-blank-id="'+esc(f.id)+'" value="'+esc((session.draftBlanks||{})[f.id]||'')+'" placeholder="输入原句中需要挖空的词句"></div></div>').join('')+'</div>'+
-      '<div class="actions"><button id="select-done" class="primary" data-act="select-done" '+(!draft.size?'disabled':'')+'>开始抄写</button></div>';
+    body='<p class="subtle">在完整文段中拖动选中文字，再点击“标记所选文字”。可以分多次标记，标记后即可开始练习。</p>'+
+      '<div class="inline-tools"><span class="tag red">标记高亮</span><span class="subtle">已标记 '+marks.length+' 处</span></div>'+
+      '<div class="passage select-passage" id="mark-passage" tabindex="0">'+markedPassage(text,marks,false)+'</div>'+
+      '<div class="mark-tools"><button class="secondary" data-act="add-mark">标记所选文字</button>'+
+      '<button class="link-btn" data-act="undo-mark" '+(!marks.length?'disabled':'')+'>撤销最后一处</button>'+
+      '<button class="link-btn" data-act="clear-marks" '+(!marks.length?'disabled':'')+'>清空标记</button></div>'+
+      '<div class="actions"><button class="primary" data-act="start-marked" '+(!marks.length?'disabled':'')+'>开始三次抄写 '+ico('next',17)+'</button></div>';
   } else if (stage==='subjectEnd') {
-    body='<div class="feedback good"><b>本专题默写完成</b>已完整默出所选的 '+session.fields.length+' 句。</div>'+
+    body='<div class="feedback good" role="status"><b>全文默写完成</b>已完整默出本专题文段。</div>'+
       '<div class="actions"><button class="primary" data-act="next">'+(session.index+1===session.items.length?'查看结果':'下一题')+ico('next',17)+'</button></div>';
   } else {
-    const id=session.fields[session.fieldIndex], entry=fieldById.get(id);
-    if (!entry) return '<div class="empty">此句无法加载，请返回练习中心。</div>';
-    const f=entry.field, copy=stage==='copy';
-    const blank=(session.blanks||{})[id]||'';
-    const pos=blank?f.text.indexOf(blank):-1;
-    const masked=pos>=0?'<div class="original">'+esc(f.text.slice(0,pos))+'<mark class="blank-mark">＿＿＿</mark>'+esc(f.text.slice(pos+blank.length))+'</div>':
-      '<div class="mask">原句已挖空 · '+Array.from(normalize(f.text)).length+' 字符</div>';
-    body='<div class="inline-tools"><span class="tag red">'+(copy?'抄写':'默写')+'</span>'+
-      '<span class="subtle">句子 '+(session.fieldIndex+1)+' / '+session.fields.length+(copy?' · 第 '+session.round+' 次抄写 / 3 次':'')+'</span></div>'+
-      (copy||session.revealed?'<div class="original">'+esc(f.text)+'</div>':masked)+
-      (!copy?'<button class="link-btn" data-act="reveal">'+(session.revealed?'隐藏原句':'查看原句')+'</button>':'')+
-      '<form id="dict-form"><label class="field-label" for="dict-input">'+(copy?'请完整抄写上方句子':'请默写完整句子')+'</label>'+
-      '<textarea id="dict-input" autocomplete="off" spellcheck="false" placeholder="在此输入完整句子">'+esc(session.draft||'')+'</textarea>'+
-      (session.problem?'<div class="feedback bad" role="status"><b>还需核对</b>'+esc(session.problem)+'</div>':'')+
+    const initialCopy=stage==='markCopy', cloze=stage==='cloze', fullCopy=stage==='fullCopy', full=stage==='fullWrite';
+    const copy=initialCopy||fullCopy;
+    let reference='';
+    if (initialCopy) {
+      reference='<p class="subtle">参照文段，按顺序抄写高亮内容。每轮抄完全部高亮，连续完成三轮。</p>'+
+        '<div class="passage">'+markedPassage(text,marks,false)+'</div>';
+    } else if (cloze) {
+      reference='<p class="subtle">高亮内容已挖空，标点保留。请根据上下文默写完整文段。</p>'+
+        '<div class="passage">'+markedPassage(text,marks,true)+'</div>';
+    } else if (fullCopy) {
+      reference='<p class="subtle">参照全文重新抄写三遍，每遍都需核对正确。</p><div class="passage">'+esc(text)+'</div>';
+    } else if (full) {
+      reference='<p class="subtle">请只根据标题默写全文。需要时可以逐步查看提示，或重新抄写全文三遍。</p>'+
+        (session.hintChars?'<div class="passage hint-passage"><b>提示</b><br>'+esc(text.slice(0,session.hintChars))+'</div>':'');
+    }
+    const label=initialCopy?'抄写高亮内容':cloze?'挖空默写':fullCopy?'全文抄写':'标题默写';
+    body='<div class="inline-tools"><span class="tag red">'+label+'</span>'+
+      (copy?'<span class="subtle">第 '+session.round+' / 3 遍</span>':'')+'</div>'+reference+
+      (full?'<div class="mark-tools"><button class="secondary" data-act="hint" '+(session.hintChars>=text.length?'disabled':'')+'>提示下一段</button>'+
+        '<button class="secondary" data-act="full-copy">重新抄写全文三遍</button></div>':'')+
+      '<form id="dict-form"><label class="field-label" for="dict-input">'+
+      (initialCopy?'按顺序抄写所有高亮内容':copy?'请完整抄写全文':'请默写完整文段')+'</label>'+
+      '<textarea id="dict-input" autocomplete="off" spellcheck="false" placeholder="'+
+      (initialCopy?'在此输入高亮内容，按原文顺序排列':'在此输入完整文段')+'">'+esc(session.draft||'')+'</textarea>'+note+
       '<div class="actions"><button class="primary" type="submit">'+(copy?'确认抄写':'提交默写')+'</button></div></form>';
   }
   return '<section class="panel question-panel"><div class="question-meta"><span class="tag red">主观专题</span>'+
@@ -4293,7 +4393,7 @@ function finishItem() {
 function doneView() {
   if (!summary) return configHome();
   return '<div class="player"><section class="panel question-panel center"><div class="result-mark">'+ico('check',30)+'</div>'+
-    '<h1>练习已完成</h1><p class="subtle">'+(summary.kind==='choice'?'本组选择题成绩':'所选句子已完成默写')+'</p>'+
+    '<h1>练习已完成</h1><p class="subtle">'+(summary.kind==='choice'?'本组选择题成绩':'主观题文段已完成默写')+'</p>'+
     '<div class="stats-grid" style="margin-top:22px"><div class="panel metric"><span>完成题数</span><strong>'+summary.total+'</strong></div>'+
     '<div class="panel metric"><span>首次答对</span><strong>'+summary.correct+'</strong></div>'+
     '<div class="panel metric"><span>首次正确率</span><strong>'+Math.round(summary.correct/summary.total*100)+'%</strong></div></div>'+
@@ -4309,23 +4409,28 @@ function mismatch(actual, expected) {
   return '从第 '+(i+1)+' 个字符开始与原句不同，请核对后再试。';
 }
 function checkWriting() {
-  const id=session.fields[session.fieldIndex], f=fieldById.get(id).field;
-  const text=session.draft||'';
-  if (!normalize(text)) {session.problem='请先输入完整句子。';render(false);focusWriting();return;}
-  if (normalize(text)!==normalize(f.text)) {
-    session.problem=mismatch(text,f.text);
-    if (session.stage==='dictate') {session.itemWrong++;record(id,'subject',false,(session.blanks||{})[id]||'');}
+  const {topic,text}=writingSource(), stage=session.stage;
+  const marks=mergeMarks(session.marks,text.length);
+  const expected=stage==='markCopy'?marks.map(([a,b])=>text.slice(a,b)).join('\n'):text;
+  const input=session.draft||'';
+  if (!fullNormalize(input)) {
+    session.problem='请先输入内容。';render(false);focusWriting();return;
+  }
+  if (fullNormalize(input)!==fullNormalize(expected)) {
+    const a=Array.from(fullNormalize(input)), b=Array.from(fullNormalize(expected));
+    let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;
+    session.problem='从第 '+(i+1)+' 个字符开始与原文不同，请核对后再试。';
+    if (stage==='cloze'||stage==='fullWrite') {session.itemWrong++;record(topic.id,'subject',false);}
     persistSession();render(false);focusWriting();return;
   }
-  session.problem='';session.draft='';session.revealed=false;
-  if (session.stage==='copy') {
+  session.problem='';session.draft='';session.hintChars=0;
+  if (stage==='markCopy'||stage==='fullCopy') {
     if (session.round<3) session.round++;
-    else if (session.fieldIndex+1<session.fields.length) {session.fieldIndex++;session.round=1;}
-    else {session.stage='dictate';session.fieldIndex=0;session.round=1;}
-  } else {
-    record(id,'subject',true);
-    if (session.fieldIndex+1<session.fields.length) session.fieldIndex++;
-    else session.stage='subjectEnd';
+    else {session.round=1;session.stage=stage==='markCopy'?'cloze':'fullWrite';}
+  } else if (stage==='cloze') {
+    record(topic.id,'subject',true);session.stage='fullWrite';
+  } else if (stage==='fullWrite') {
+    record(topic.id,'subject',true);session.stage='subjectEnd';
   }
   persistSession();render(false);focusWriting();
 }
@@ -4353,6 +4458,9 @@ function updateQty(n) {
   const input=document.getElementById('qty');if(input) input.value=qty;
   document.querySelectorAll('[data-act="preset"]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.qty)===qty));
 }
+document.addEventListener('mousedown',e=>{
+  if (e.target.closest('[data-act="add-mark"]')) e.preventDefault();
+});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled) return;
   const a=b.dataset.act;
@@ -4374,24 +4482,29 @@ document.addEventListener('click',e=>{
   if (a==='submit-choice') {submitChoice();return;}
   if (a==='next') {if(session) finishItem();return;}
   if (!session) return;
-  if (a==='all-fields'||a==='clear-fields') {
-    session.draftFields=a==='all-fields'?topicById.get(session.items[session.index].id).fields.map(f=>f.id):[];
+  if (session.kind==='subject' && session.stage==='select') {
+    if (a==='add-mark') {
+      const range=selectionOffsets()||pendingSelection;
+      const text=writingSource().text;
+      if (!range || !text.slice(range[0],range[1]).replace(/[\p{P}\p{S}\s]/gu,'')) {
+        toast('请先在文段中选中需要挖空的文字。');return;
+      }
+      session.marks.push(range);pendingSelection=null;window.getSelection()?.removeAllRanges();
+    } else if (a==='undo-mark') {session.marks.pop();pendingSelection=null;}
+    else if (a==='clear-marks') {session.marks=[];pendingSelection=null;}
+    else if (a==='start-marked') {
+      if (!session.marks.length) return;
+      session.stage='markCopy';session.round=1;session.draft='';session.problem='';
+    } else return;
+    persistSession();render(false);if(session.stage==='markCopy')focusWriting();return;
+  }
+  if (a==='hint' && session.stage==='fullWrite') {
+    const text=writingSource().text;
+    session.hintChars=Math.min(text.length,session.hintChars+24);
     persistSession();render(false);return;
   }
-  if (a==='select-done') {
-    if (!(session.draftFields||[]).length) return;
-    const t=topicById.get(session.items[session.index].id);
-    session.fields=t.fields.filter(f=>session.draftFields.includes(f.id)).map(f=>f.id);
-    session.blanks={};
-    for (const id of session.fields) {
-      const phrase=String((session.draftBlanks||{})[id]||'').trim();
-      if (phrase && !fieldById.get(id).field.text.includes(phrase)) {
-        toast('挖空词句须与原句中的文字一致。');
-        const input=document.getElementById('blank-'+id);if(input)input.focus();return;
-      }
-      session.blanks[id]=phrase;
-    }
-    session.stage='copy';session.fieldIndex=0;session.round=1;session.draft='';session.problem='';
+  if (a==='full-copy' && session.stage==='fullWrite') {
+    session.stage='fullCopy';session.round=1;session.draft='';session.problem='';session.hintChars=0;
     persistSession();render(false);focusWriting();return;
   }
   if (a==='reveal') {session.revealed=!session.revealed;persistSession();render(false);return;}
