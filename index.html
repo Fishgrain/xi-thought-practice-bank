@@ -197,6 +197,17 @@ textarea {display:block;width:100%;min-height:130px;padding:12px 14px;resize:ver
 .inline-fill:focus {outline:2px solid var(--red-line);outline-offset:1px}
 .inline-fill.fill-error {border-color:#b73742;background:#fff0f0}
 .fill-reference {margin-bottom:8px}
+.subject-toolbar {position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0;margin:0 0 8px}
+.subject-toolbar+.inline-tools {margin-top:10px}
+.player:has(.subject-toolbar) .mark-toolbar {top:57px}
+.fill-hint {font-size:12px;line-height:1.4;color:var(--red);border:1px solid var(--red-line);border-radius:5px;padding:2px 5px;white-space:nowrap;background:#fff}
+.fill-hint:hover {background:var(--red-soft)}
+.fill-answer,.repair-mark {background:#ffe0df;color:#8b2632;border-radius:3px}
+.fill-answer {font-size:15px;font-weight:700;padding:1px 5px;white-space:pre-wrap}
+.hint-answer {background:#fff3db;color:#714a16}
+.hint-answer p {font-size:14px;margin-top:5px}
+.attempt-details {margin:12px 0;color:var(--muted)}
+.attempt-details summary {cursor:pointer;font-size:14px}
 
 /* Study notes */
 .note-fab {position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;background:var(--red);color:#fff;border-radius:30px;padding:11px 17px;font-weight:700;box-shadow:0 4px 16px #64242b40}
@@ -4114,8 +4125,16 @@ let wrongKind='all', wrongChapter='all', search='', sort='recent', wrongLayout='
 let selectedFields = new Set(), answerSet = new Set(), feedback='', revealed=false;
 let session = stats.session;
 if (session && !validSession(session)) {session=null;stats.session=null;save();}
-if (session && session.kind==='subject' && session.flowVersion!==2) {
-  initItem();persistSession();
+if (session && session.kind==='subject' && session.flowVersion!==3) {
+  if (session.flowVersion===2) {
+    session.flowVersion=3;session.practicePhase='initial';session.hintIndex=null;
+    if (session.stage==='fullCopy') {
+      const text=subjectText(topicById.get(session.items[session.index].id));
+      session.marks=[[0,text.length]];session.practicePhase='repair';session.stage='markCopy';
+      session.round=1;session.fills={};session.fillErrors=[];session.draft='';
+    }
+  } else initItem();
+  persistSession();
 }
 function validSession(s) {
   if (!s || !Array.isArray(s.items) || !s.items.length || !['choice','subject'].includes(s.kind) ||
@@ -4198,7 +4217,9 @@ function configHome() {
   return '<section class="hero">'+heroArt()+'<div class="hero-kicker">专项训练</div><h1>习思想训练题库</h1>'+
     '<p>选择题即时检验，主观题循序抄写与默写。</p><div class="hero-stats">'+
     '<span><b>'+bank.choices.length+'</b> 道选择题</span><span><b>'+bank.subjects.length+'</b> 个主观专题</span><span><b>'+bank.chapters.length+'</b> 个章节</span></div></section>'+
-    (session?'<div class="panel resume"><div><b>上次练习尚未结束</b><p class="subtle">第 '+(session.index+1)+' / '+session.items.length+' 题</p></div><button class="secondary" data-act="resume">继续练习</button></div>':'')+
+    (session?'<div class="panel resume"><div><b>上次练习尚未结束</b><p class="subtle">'+
+      (session.waiting?'待复习 '+(session.deferred||[]).length+' 题':'第 '+(session.index+1)+' / '+session.items.length+' 题')+
+      '</p></div><button class="secondary" data-act="resume">继续练习</button></div>':'')+
     '<div class="workspace"><section class="panel panel-pad"><div class="panel-head"><div><h2>开始练习</h2><p>设置题型、范围和数量，生成随机练习。</p></div></div>'+
     '<div class="mode-grid">'+
     [['choice','list','选择题','单选与多选'],['subject','pen','主观题','抄写与默写']].map(([v,ic,label,sub])=>
@@ -4388,7 +4409,8 @@ function initItem() {
   session.fields=[];session.draftFields=[];session.draftBlanks={};session.blanks={};
   session.fieldIndex=0;session.round=1;session.draft='';session.problem='';session.revealed=false;session.itemWrong=0;
   if (session.kind==='subject') {
-    session.flowVersion=2;session.marks=[];session.hintChars=0;
+    session.flowVersion=3;session.marks=[];session.hintChars=0;session.practicePhase='initial';
+    session.fills={};session.fillErrors=[];session.hintIndex=null;session.mistakes=[];
     const item=session.items[session.index], topic=topicById.get(item.id);
     if (item.fieldId && item.fieldId!==topic.id && fieldById.has(item.fieldId)) {
       const phrase=fieldById.get(item.fieldId).field.text;
@@ -4451,24 +4473,25 @@ function mergeMarks(ranges, length) {
   }
   return out;
 }
-function markedPassage(text, ranges, masked) {
+function markedPassage(text, ranges, masked, repair=false) {
   let out='', at=0;
   for (const [start,end] of mergeMarks(ranges,text.length)) {
     out+=esc(text.slice(at,start));
     const part=text.slice(start,end);
     // Keep punctuation in the same position when a marked span is hidden.
     const display=masked?Array.from(part,c=>/[\p{P}\p{S}\s]/u.test(c)?esc(c):'＿').join(''):esc(part);
-    out+='<mark class="'+(masked?'cloze-mark':'selected-mark')+'">'+display+'</mark>';
+    out+='<mark class="'+(repair?'repair-mark':masked?'cloze-mark':'selected-mark')+'">'+display+'</mark>';
     at=end;
   }
   return out+esc(text.slice(at));
 }
 // Each highlighted run of text becomes a blank. Punctuation and spacing stay visible.
-function fillParts(text, ranges) {
+function fillParts(text, ranges, punctuation=false) {
   const parts=[];
   for (const [start,end] of mergeMarks(ranges,text.length)) {
     const selected=text.slice(start,end);
-    for (const match of selected.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) {
+    const pattern=punctuation?/[\p{L}\p{N}\p{M}]+|[\p{P}\p{S}]/gu:/[\p{L}\p{N}\p{M}]+/gu;
+    for (const match of selected.matchAll(pattern)) {
       const from=start+match.index;
       parts.push({start:from,end:from+match[0].length,answer:match[0]});
     }
@@ -4476,7 +4499,7 @@ function fillParts(text, ranges) {
   return parts;
 }
 function fillPassage(text, ranges) {
-  const parts=fillParts(text,ranges), values=session.fills||{}, errors=new Set(session.fillErrors||[]);
+  const parts=fillParts(text,ranges,session.practicePhase==='repair'), values=session.fills||{}, errors=new Set(session.fillErrors||[]);
   let html='',at=0;
   parts.forEach((part,i)=>{
     html+=esc(text.slice(at,part.start));
@@ -4484,13 +4507,52 @@ function fillPassage(text, ranges) {
     html+='<span class="fill-slot"><span class="fill-number" aria-hidden="true">'+(i+1)+'</span>'+
       '<input type="text" class="inline-fill '+(errors.has(i)?'fill-error':'')+'" data-fill-index="'+i+'" '+
       'aria-label="第 '+(i+1)+' 处填空" '+(errors.has(i)?'aria-invalid="true"':'')+
-      ' autocomplete="off" autocapitalize="off" spellcheck="false" style="width:'+width+'em" value="'+esc(values[i]||'')+'"></span>';
+      ' autocomplete="off" autocapitalize="off" spellcheck="false" style="width:'+width+'em" value="'+esc(values[i]||'')+'">'+
+      (session.stage==='cloze'?(session.hintIndex===i?'<span class="fill-answer" role="status">'+esc(part.answer)+'</span>'+
+        '<button type="button" class="fill-hint" data-act="hint-copy">抄写三遍</button>':
+        '<button type="button" class="fill-hint" data-act="cloze-hint" data-index="'+i+'" aria-label="第 '+(i+1)+' 处提示">提示</button>'):'')+'</span>';
     at=part.end;
   });
   return html+esc(text.slice(at));
 }
 function fullNormalize(s) {
   return String(s||'').normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s/g,'');
+}
+// Map normalized characters back to the source so feedback can mark omissions in place.
+function normalizedUnits(s) {
+  const units=[];let offset=0;
+  for (const ch of String(s||'')) {
+    const end=offset+ch.length;
+    for (const value of fullNormalize(ch)) units.push({value,start:offset,end});
+    offset=end;
+  }
+  return units;
+}
+function mistakeRanges(expected, actual) {
+  const a=normalizedUnits(expected), b=normalizedUnits(actual);
+  const n=a.length,m=b.length;
+  if (!n) return [];
+  if (!m || (n+1)*(m+1)>6000000) return [[0,expected.length]];
+  const stride=m+1, table=new Uint16Array((n+1)*stride);
+  for (let i=n-1;i>=0;i--) for (let j=m-1;j>=0;j--) {
+    table[i*stride+j]=a[i].value===b[j].value?1+table[(i+1)*stride+j+1]:
+      Math.max(table[(i+1)*stride+j],table[i*stride+j+1]);
+  }
+  const ranges=[];let i=0,j=0,start=-1,extra=false;
+  function flush() {
+    if (start<0) return;
+    if (i>start) ranges.push([a[start].start,a[i-1].end]);
+    else if (extra) {const anchor=a[Math.min(start,n-1)];ranges.push([anchor.start,anchor.end]);}
+    start=-1;extra=false;
+  }
+  while (i<n||j<m) {
+    if (i<n&&j<m&&a[i].value===b[j].value) {flush();i++;j++;continue;}
+    if (start<0) start=i;
+    if (i<n&&(j===m||table[(i+1)*stride+j]>=table[i*stride+j+1])) i++;
+    else {j++;extra=true;}
+  }
+  flush();
+  return mergeMarks(ranges,expected.length);
 }
 function writingSource() {
   const t=topicById.get(session.items[session.index].id);
@@ -4529,13 +4591,24 @@ function subjectPlayer() {
       '<div class="actions"><button class="primary" data-act="start-marked" '+(!marks.length?'disabled':'')+'>开始三次抄写 '+ico('next',17)+'</button></div>';
   } else if (stage==='markCopy'||stage==='cloze') {
     const copy=stage==='markCopy';
+    const parts=fillParts(text,marks,session.practicePhase==='repair');
+    const hinted=stage==='cloze'&&Number.isInteger(session.hintIndex)?parts[session.hintIndex]:null;
     body='<div class="inline-tools"><span class="tag red">'+(copy?'高亮填空抄写':'挖空填空默写')+'</span>'+
       (copy?'<span class="subtle">第 '+session.round+' / 3 遍</span>':'')+'</div>'+
       '<p class="subtle">'+(copy?'参照下方原文，在文段内填写高亮文字。每遍全部填对后进入下一遍。':
-        '根据上下文填写原先高亮的文字。标点已保留，全部填对后进入标题默写。')+'</p>'+
-      (copy?'<div class="passage fill-reference" aria-label="抄写参考原文">'+markedPassage(text,marks,false)+'</div>':'')+
+        '根据上下文填写空缺。想不起来时点击该处提示，查看答案并重新抄写三遍。')+'</p>'+
+      (copy?'<div class="passage fill-reference" aria-label="抄写参考原文">'+markedPassage(text,marks,false,session.practicePhase==='repair')+'</div>':'')+
       '<form id="dict-form"><div class="passage fill-passage" aria-label="文段填空">'+fillPassage(text,marks)+'</div>'+note+
-      '<div class="actions"><button class="primary" type="submit">'+(copy?'确认本遍抄写':'提交填空')+'</button></div></form>';
+      (hinted?'<div class="feedback hint-answer" role="status"><b>第 '+(session.hintIndex+1)+' 处答案</b>'+esc(hinted.answer)+
+        '<p>查看答案后，请将当前填空内容重新抄写三遍，再继续默写。</p></div>':'')+
+      '<div class="actions">'+(hinted?'<button class="primary" type="button" data-act="hint-copy">重新抄写三遍</button>':
+        '<button class="primary" type="submit">'+(copy?'确认本遍抄写':'提交填空')+'</button>')+'</div></form>';
+  } else if (stage==='fullFeedback') {
+    body='<div class="inline-tools"><span class="tag red">全文错漏</span></div>'+
+      '<p class="subtle">红色标出与原文不一致的部分。接下来将这些部分挖空，抄写三遍并默写，再挑战全文。</p>'+
+      '<div class="passage" aria-label="标注错漏的原文">'+markedPassage(text,session.mistakes||[],false,true)+'</div>'+
+      '<details class="attempt-details"><summary>查看刚才的默写</summary><div class="passage">'+esc(session.draft||'（未填写）')+'</div></details>'+
+      '<div class="actions"><button class="primary" data-act="start-repair">开始错漏抄写</button></div>';
   } else if (stage==='subjectEnd') {
     body='<div class="feedback good" role="status"><b>全文默写完成</b>已完整默出本专题文段。</div>'+
       '<div class="actions"><button class="primary" data-act="next">'+(session.index+1===session.items.length?'查看结果':'下一题')+ico('next',17)+'</button></div>';
@@ -4546,17 +4619,14 @@ function subjectPlayer() {
     if (fullCopy) {
       reference='<p class="subtle">参照全文重新抄写三遍，每遍都需核对正确。</p><div class="passage">'+esc(text)+'</div>';
     } else if (full) {
-      reference='<p class="subtle">请只根据标题默写全文。需要时可以逐步查看提示，或重新抄写全文三遍。</p>'+
-        (session.hintChars?'<div class="passage hint-passage"><b>提示</b><br>'+esc(text.slice(0,session.hintChars))+'</div>':'');
+      reference='<p class="subtle">请根据标题默写完整文段。提交后系统会标出错漏，并安排针对性练习。</p>';
     }
     const label=fullCopy?'全文抄写':'标题默写';
     body='<div class="inline-tools"><span class="tag red">'+label+'</span>'+
       (copy?'<span class="subtle">第 '+session.round+' / 3 遍</span>':'')+'</div>'+reference+
-      (full?'<div class="mark-tools"><button class="secondary" data-act="hint" '+(session.hintChars>=text.length?'disabled':'')+'>显示更多提示</button>'+
-        '<button class="secondary" data-act="full-copy">重新抄写全文三遍</button></div>':'')+
       '<form id="dict-form"><label class="field-label" for="dict-input">'+
       (copy?'请完整抄写全文':'请默写完整文段')+'</label>'+
-      '<textarea id="dict-input" autocomplete="off" spellcheck="false" placeholder="'+
+      '<textarea id="dict-input" maxlength="'+(text.length*3+300)+'" autocomplete="off" spellcheck="false" placeholder="'+
       '在此输入完整文段'+'">'+esc(session.draft||'')+'</textarea>'+note+
       '<div class="actions"><button class="primary" type="submit">'+(copy?'确认抄写':'提交默写')+'</button></div></form>';
   }
@@ -4566,28 +4636,60 @@ function subjectPlayer() {
 }
 function playerView() {
   if (!session) {view='home';return configHome();}
-  return '<div class="player"><div class="inline-tools"><button class="secondary" data-act="pause">'+ico('back',16)+'返回练习中心</button></div>'+
+  return '<div class="player"><div class="inline-tools '+(session.kind==='subject'?'subject-toolbar':'')+'"><button class="secondary" data-act="pause">'+ico('back',16)+'返回练习中心</button>'+
+    (session.kind==='subject'&&session.stage!=='subjectEnd'?'<button class="secondary" data-act="skip-subject">跳过本题 '+ico('next',16)+'</button>':'')+'</div>'+
     '<button class="note-fab" data-act="note-current">'+ico('notes',20)+'记笔记</button>'+
-    progress()+(session.kind==='choice'?choicePlayer():subjectPlayer())+'</div>';
+    progress()+(session.kind==='choice'?choicePlayer():subjectPlayer())+
+    (session.kind==='subject'&&session.stage!=='subjectEnd'?'<div class="actions"><button class="secondary" data-act="skip-subject">跳过本题，稍后复习</button></div>':'')+'</div>';
 }
 let summary=null;
-function finishItem() {
-  session.results.push({correct:session.kind==='choice'?session.resultCorrect:session.itemWrong===0});
-  if (session.index+1>=session.items.length) {
-    summary={kind:session.kind,total:session.items.length,correct:session.results.filter(r=>r.correct).length};
-    session=null;stats.session=null;save();view='done';render(true);return;
+function sessionSummary() {
+  return {kind:session.kind,total:session.items.length,correct:session.results.filter(r=>r&&!r.skipped&&r.correct).length,
+    completed:session.results.filter(r=>r&&!r.skipped).length,pending:(session.deferred||[]).length};
+}
+function showSummary() {
+  summary=sessionSummary();view='done';
+  if (summary.pending) {session.waiting=true;persistSession();}
+  else {session=null;stats.session=null;save();}
+  render(true);
+}
+function advanceItem(skipped) {
+  const index=session.index;
+  session.results[index]={correct:!skipped&&(session.kind==='choice'?session.resultCorrect:session.itemWrong===0),skipped:skipped};
+  session.deferred=session.deferred||[];
+  if (skipped && !session.deferred.includes(index)) session.deferred.push(index);
+  if (!skipped) session.deferred=session.deferred.filter(i=>i!==index);
+  if (session.retrying) {
+    session.retryPos++;
+    if (session.retryPos>=session.retryQueue.length) {session.retrying=false;showSummary();return;}
+    session.index=session.retryQueue[session.retryPos];
+  } else {
+    if (index+1>=session.items.length) {showSummary();return;}
+    session.index++;
   }
-  session.index++;initItem();persistSession();render(true);
+  initItem();persistSession();render(true);
+}
+function finishItem() {advanceItem(false);}
+function retryDeferred() {
+  if (!session||!session.deferred?.length) return;
+  session.waiting=false;session.retrying=true;session.retryQueue=session.deferred.slice();session.retryPos=0;
+  session.index=session.retryQueue[0];initItem();persistSession();view='player';render(true);
 }
 function doneView() {
   if (!summary) return configHome();
   return '<div class="player"><section class="panel question-panel center"><div class="result-mark">'+ico('check',30)+'</div>'+
-    '<h1>练习已完成</h1><p class="subtle">'+(summary.kind==='choice'?'本组选择题成绩':'主观题文段已完成默写')+'</p>'+
-    '<div class="stats-grid" style="margin-top:22px"><div class="panel metric"><span>完成题数</span><strong>'+summary.total+'</strong></div>'+
+    '<h1>'+(summary.pending?'本轮练习结束':'练习已完成')+'</h1><p class="subtle">'+
+    (summary.pending?'还有 '+summary.pending+' 题已跳过，可继续复习。':summary.kind==='choice'?'本组选择题成绩':'主观题文段已完成默写')+'</p>'+
+    '<div class="stats-grid" style="margin-top:22px"><div class="panel metric"><span>完成题数</span><strong>'+summary.completed+'</strong></div>'+
     '<div class="panel metric"><span>首次答对</span><strong>'+summary.correct+'</strong></div>'+
-    '<div class="panel metric"><span>首次正确率</span><strong>'+Math.round(summary.correct/summary.total*100)+'%</strong></div></div>'+
+    '<div class="panel metric"><span>'+(summary.pending?'待复习':'首次正确率')+'</span><strong>'+
+    (summary.pending?summary.pending:(summary.completed?Math.round(summary.correct/summary.completed*100)+'%':'—'))+'</strong></div></div>'+
+    (summary.pending?'<p class="subtle">已完成 '+summary.completed+' / '+summary.total+' 题。跳过的题目不计为答错。</p>':'')+
+    (summary.skipped?'<p class="subtle">本组另有 '+summary.skipped+' 题未完成。</p>':'')+
     '<div class="actions" style="justify-content:center"><button class="secondary" data-act="nav" data-view="wrong">查看错题本</button>'+
-    '<button class="primary" data-act="nav" data-view="home">返回练习中心</button></div></section></div>';
+    (summary.pending?'<button class="primary" data-act="retry-deferred">复习跳过的题目</button>'+
+      '<button class="secondary" data-act="end-deferred">结束本组练习</button>':
+      '<button class="primary" data-act="nav" data-view="home">返回练习中心</button>')+'</div></section></div>';
 }
 function normalize(s) {
   return String(s).normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s/g,'').replace(/[。.!！?？]+$/g,'');
@@ -4599,7 +4701,8 @@ function mismatch(actual, expected) {
 }
 function checkFills() {
   const {topic,text}=writingSource(), stage=session.stage;
-  const parts=fillParts(text,session.marks), values=session.fills||{};
+  if (stage==='cloze'&&Number.isInteger(session.hintIndex)) return;
+  const parts=fillParts(text,session.marks,session.practicePhase==='repair'), values=session.fills||{};
   if (!parts.length) {session.problem='没有可填写的文字，请重新选择高亮。';render(false);return;}
   const errors=parts.map((part,i)=>fullNormalize(values[i])===fullNormalize(part.answer)?-1:i).filter(i=>i>=0);
   if (errors.length) {
@@ -4610,13 +4713,11 @@ function checkFills() {
     }
     persistSession();render(false);focusFill(errors[0]);return;
   }
-  session.problem='';session.fills={};session.fillErrors=[];session.draft='';session.hintChars=0;
+  session.problem='';session.fills={};session.fillErrors=[];session.draft='';session.hintIndex=null;
   if (stage==='markCopy') {
     if (session.round<3) session.round++;
     else {session.round=1;session.stage='cloze';}
-  } else {
-    record(topic.id,'subject',true);session.stage='fullWrite';
-  }
+  } else session.stage='fullWrite';
   persistSession();render(false);focusWriting();
 }
 function focusFill(index) {
@@ -4625,25 +4726,17 @@ function focusFill(index) {
 function checkWriting() {
   if (session.stage==='markCopy'||session.stage==='cloze') {checkFills();return;}
   const {topic,text}=writingSource(), stage=session.stage;
-  const expected=text;
   const input=session.draft||'';
-  if (!fullNormalize(input)) {
-    session.problem='请先输入内容。';render(false);focusWriting();return;
+  if (stage!=='fullWrite') return;
+  if (fullNormalize(input)!==fullNormalize(text)) {
+    session.mistakes=mistakeRanges(text,input);
+    if (!fillParts(text,session.mistakes,true).length) session.mistakes=[[0,text.length]];
+    session.itemWrong++;record(topic.id,'subject',false);
+    session.problem='';session.stage='fullFeedback';
+    persistSession();render(true);return;
   }
-  if (fullNormalize(input)!==fullNormalize(expected)) {
-    const a=Array.from(fullNormalize(input)), b=Array.from(fullNormalize(expected));
-    let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;
-    session.problem='从第 '+(i+1)+' 个字符开始与原文不同，请核对后再试。';
-    if (stage==='cloze'||stage==='fullWrite') {session.itemWrong++;record(topic.id,'subject',false);}
-    persistSession();render(false);focusWriting();return;
-  }
-  session.problem='';session.draft='';session.hintChars=0;
-  if (stage==='fullCopy') {
-    if (session.round<3) session.round++;
-    else {session.round=1;session.stage='fullWrite';}
-  } else if (stage==='fullWrite') {
-    record(topic.id,'subject',true);session.stage='subjectEnd';
-  }
+  session.problem='';session.draft='';session.mistakes=[];session.hintIndex=null;
+  record(topic.id,'subject',true);session.stage='subjectEnd';
   persistSession();render(false);focusWriting();
 }
 function focusWriting() {
@@ -4690,7 +4783,13 @@ document.addEventListener('click',e=>{
   if (a==='preset') {updateQty(b.dataset.qty);return;}
   if (a==='step') {updateQty(qty+Number(b.dataset.step));return;}
   if (a==='start') {randomStart();return;}
-  if (a==='resume') {if(session){view='player';render(true);}return;}
+  if (a==='resume') {if(session){if(session.waiting){summary=sessionSummary();view='done';}else view='player';render(true);}return;}
+  if (a==='skip-subject' && session?.kind==='subject' && session.stage!=='subjectEnd') {advanceItem(true);return;}
+  if (a==='retry-deferred') {retryDeferred();return;}
+  if (a==='end-deferred' && session?.waiting) {
+    summary={...sessionSummary(),skipped:(session.deferred||[]).length,pending:0};
+    session=null;stats.session=null;save();view='done';render(true);return;
+  }
   if (a==='pause') {if(session)persistSession();view='home';render(true);return;}
   if (a==='review') {review(b.dataset.id);return;}
   if (a==='chapter-wrong') {
@@ -4719,14 +4818,19 @@ document.addEventListener('click',e=>{
     } else return;
     persistSession();render(false);if(session.stage==='markCopy')focusWriting();return;
   }
-  if (a==='hint' && session.stage==='fullWrite') {
-    const text=writingSource().text;
-    session.hintChars=Math.min(text.length,session.hintChars+24);
-    persistSession();render(false);return;
+  if (a==='cloze-hint' && session.stage==='cloze') {
+    const i=Number(b.dataset.index), parts=fillParts(writingSource().text,session.marks,session.practicePhase==='repair');
+    if (!Number.isInteger(i)||!parts[i]) return;
+    session.hintIndex=i;session.problem='';persistSession();render(false);return;
   }
-  if (a==='full-copy' && session.stage==='fullWrite') {
-    session.stage='fullCopy';session.round=1;session.draft='';session.problem='';session.hintChars=0;
+  if (a==='hint-copy' && session.stage==='cloze' && Number.isInteger(session.hintIndex)) {
+    session.stage='markCopy';session.round=1;session.fills={};session.fillErrors=[];session.hintIndex=null;session.problem='';
     persistSession();render(false);focusWriting();return;
+  }
+  if (a==='start-repair' && session.stage==='fullFeedback') {
+    session.marks=mergeMarks(session.mistakes,writingSource().text.length);session.practicePhase='repair';
+    session.stage='markCopy';session.round=1;session.fills={};session.fillErrors=[];session.hintIndex=null;
+    session.draft='';session.problem='';persistSession();render(true);focusWriting();return;
   }
   if (a==='reveal') {session.revealed=!session.revealed;persistSession();render(false);return;}
 });
@@ -4771,7 +4875,7 @@ document.addEventListener('input',e=>{
     if (el.value!==''&&Number(el.value)>0) qty=Math.floor(Number(el.value));
     document.querySelectorAll('[data-act="preset"]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.qty)===qty));
   }
-  if (el.id==='dict-input'&&session) session.draft=el.value;
+  if (el.id==='dict-input'&&session) {session.draft=el.value;persistSession();}
   if (el.dataset.fillIndex!==undefined && session && (session.stage==='markCopy'||session.stage==='cloze')) {
     const i=Number(el.dataset.fillIndex);
     if (!session.fills) session.fills={};
