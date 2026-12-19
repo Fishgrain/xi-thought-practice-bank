@@ -198,6 +198,35 @@ textarea {display:block;width:100%;min-height:130px;padding:12px 14px;resize:ver
 .inline-fill.fill-error {border-color:#b73742;background:#fff0f0}
 .fill-reference {margin-bottom:8px}
 
+/* Study notes */
+.note-fab {position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;background:var(--red);color:#fff;border-radius:30px;padding:11px 17px;font-weight:700;box-shadow:0 4px 16px #64242b40}
+.note-fab:hover {background:var(--red-dark)}
+.note-search {width:100%;margin:0 0 16px}
+.note-list {display:grid;gap:12px}
+.note-card {border:1px solid var(--line);border-radius:12px;padding:17px;background:#fff;min-width:0}
+.note-card-head {display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.note-card-head h2 {font-size:19px;line-height:1.4;overflow-wrap:anywhere}
+.note-actions,.note-dialog-foot {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.note-source {background:#f8f5f1;border-radius:8px;padding:9px 11px;margin:12px 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.note-body {white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}
+.note-dialog {width:min(560px,calc(100% - 28px));max-height:calc(100% - 32px);padding:0;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 12px 44px #29252a35}
+.note-dialog::backdrop {background:#24212866}
+.note-dialog-inner {padding:22px}
+.note-dialog .text-input {width:100%;margin-bottom:14px}
+.note-dialog textarea {min-height:150px}
+.note-dialog-foot {justify-content:space-between;margin-top:14px}
+.related-notes {margin:10px 0 14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.related-notes .link-btn {display:block;text-align:left;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:520px) {
+  .sidebar {display:block}
+  .brand {margin-bottom:8px}
+  .nav {justify-content:space-between;gap:2px}
+  .nav button {flex:1;justify-content:center}
+  .note-fab {right:12px;bottom:max(12px,env(safe-area-inset-bottom));padding:10px 13px}
+  .player {padding-bottom:48px}
+  .note-card-head,.view-header {flex-wrap:wrap}
+}
+
 </style>
   
   
@@ -4048,11 +4077,26 @@ const icons = {
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'
 };
+icons.notes='<path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M8 8h8M8 12h8M8 16h5"/>';
 function ico(name, size) {
   return '<svg aria-hidden="true" width="'+(size||20)+'" height="'+(size||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(icons[name]||'')+'</svg>';
 }
 function esc(v) {return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const key = 'xi-practice-bank-v1';
+const notesKey = 'xi-practice-bank-notes-v1';
+let notes = [], notesStorageOK=true, noteSearch='', noteEditor=null;
+function readNotes() {
+  try {
+    const data=JSON.parse(localStorage.getItem(notesKey)||'[]');
+    notes=Array.isArray(data)?data.filter(n=>n&&typeof n.id==='string'&&typeof n.title==='string'&&typeof n.body==='string'):[];
+    notesStorageOK=true;
+  } catch (_) {notesStorageOK=false;}
+}
+function saveNotes() {
+  try {localStorage.setItem(notesKey,JSON.stringify(notes));notesStorageOK=true;return true;}
+  catch (_) {notesStorageOK=false;return false;}
+}
+readNotes();
 let stats = {wrong:{}, total:0, correct:0, recent:[], session:null};
 try {
   const saved = JSON.parse(localStorage.getItem(key) || 'null');
@@ -4129,11 +4173,11 @@ function heroArt() {
     '<path d="M28 34 Q57 29 83 45 M28 43 Q57 38 83 54 M28 52 Q57 47 83 63 M28 61 Q57 56 83 72 M28 70 Q57 65 83 81 M101 45 Q130 28 155 34 M101 54 Q130 37 155 43 M101 63 Q130 46 155 52 M101 72 Q130 55 155 61 M101 81 Q130 64 155 70"/>'+
     '</g></g><g fill="#f5c7ac"><circle cx="138" cy="42" r="2.5"/><circle cx="367" cy="162" r="3"/><path d="m353 32 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></g></svg>';
 }
-const navItems=[['home','grid','练习中心'],['wrong','wrong','错题本'],['stats','chart','学习记录']];
+const navItems=[['home','grid','练习中心'],['wrong','wrong','错题本'],['stats','chart','学习记录'],['notes','notes','学习笔记']];
 function currentNav() {return view==='player'||view==='done'?'home':view;}
 function shell(content) {
   const nav=currentNav(), n=wrongEntries().length;
-  const labels={home:'练习中心',wrong:'错题本',stats:'学习记录',player:'练习中',done:'练习结果'};
+  const labels={home:'练习中心',wrong:'错题本',stats:'学习记录',notes:'学习笔记',player:'练习中',done:'练习结果'};
   return '<div class="shell"><aside class="sidebar">'+
     '<div class="brand"><div class="brand-mark">'+ico('book',25)+'</div><div><strong>习思想</strong><small>训练题库</small></div></div>'+
     '<div class="nav-label">学习空间</div><nav class="nav" aria-label="主导航">'+
@@ -4232,6 +4276,111 @@ function statsView() {
       return '<div class="record-row"><span class="truncate"><b>'+esc(title)+'</b><small>'+esc(new Date(r.at).toLocaleString('zh-CN'))+'</small></span><span class="tag '+(r.correct?'':'red')+'">'+(r.correct?'正确':'错误')+'</span></div>';
     }).join(''):'<div class="empty">还没有提交记录。</div>')+'</section>';
 }
+function noteDate(at) {
+  const d=new Date(Number(at)||0);
+  return Number.isNaN(d.getTime())?'':d.toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+function noteContext() {
+  if (view!=='player'||!session) return null;
+  const item=session.items[session.index];
+  if (session.kind==='choice') {
+    const q=choiceById.get(item.id);
+    return {id:q.id,kind:'choice',title:q.text,section:bank.chapters[q.chapter]};
+  }
+  const t=topicById.get(item.id);
+  return {id:t.id,kind:'subject',title:t.title,section:'主观题'};
+}
+function noteCards() {
+  const term=noteSearch.trim().toLowerCase();
+  const rows=notes.filter(n=>!term||[n.title,n.body,n.source?.title||''].join(' ').toLowerCase().includes(term))
+    .sort((a,b)=>(b.updated||0)-(a.updated||0));
+  if (!rows.length) return '<div class="empty"><strong>'+(term?'没有找到匹配的笔记':'还没有学习笔记')+'</strong>'+
+    (term?'试试其他关键词。':'练题时点击“记笔记”，即可关联当前题目。')+'</div>';
+  return rows.map(n=>'<article class="note-card"><div class="note-card-head"><div><h2>'+esc(n.title||'未命名笔记')+'</h2>'+
+    '<p class="subtle">更新于 '+esc(noteDate(n.updated))+'</p></div><div class="note-actions">'+
+    '<button class="secondary" data-act="note-edit" data-id="'+esc(n.id)+'">编辑</button>'+
+    '<button class="link-btn" data-act="note-delete" data-id="'+esc(n.id)+'">删除</button></div></div>'+
+    (n.source?'<div class="note-source"><span class="tag red">'+esc(n.source.section||'练习题')+'</span> '+esc(n.source.title)+'</div>':'')+
+    '<div class="note-body">'+esc(n.body)+'</div></article>').join('');
+}
+function notesView() {
+  return '<div class="view-header"><div><h1>学习笔记</h1><p>查看和整理随练习记录的笔记，保存在当前浏览器。</p></div>'+
+    '<button class="primary" data-act="note-new">'+ico('plus',18)+'新建笔记</button></div>'+
+    '<section class="panel panel-pad"><label class="field-label" for="note-search">搜索笔记</label>'+
+    '<input class="text-input note-search" id="note-search" placeholder="搜索标题、内容或关联题目" value="'+esc(noteSearch)+'">'+
+    '<div id="note-results" class="note-list">'+noteCards()+'</div></section>';
+}
+function ensureNoteDialog() {
+  let dlg=document.getElementById('note-dialog');
+  if (dlg) return dlg;
+  dlg=document.createElement('dialog');dlg.id='note-dialog';dlg.className='note-dialog';
+  dlg.setAttribute('aria-labelledby','note-dialog-title');
+  document.body.appendChild(dlg);
+  dlg.addEventListener('close',()=>{
+    noteEditor=null;
+    if (view==='notes') render(false);
+  });
+  dlg.addEventListener('cancel',e=>{e.preventDefault();closeNote();});
+  return dlg;
+}
+function closeNote() {
+  const dlg=document.getElementById('note-dialog');
+  if (!dlg||!noteEditor) return;
+  const body=document.getElementById('note-body').value;
+  if ((noteEditor.id||body.trim())&&!updateNote(true) &&
+      !window.confirm('笔记尚未保存成功。确定关闭并放弃当前修改吗？')) return;
+  dlg.close();
+}
+function openNote(id,source) {
+  const existing=id?notes.find(n=>n.id===id):null;
+  if (id&&!existing) {toast('没有找到这条笔记。');return;}
+  const dlg=ensureNoteDialog();
+  noteEditor={id:existing?existing.id:null,source:existing?existing.source:(source||null)};
+  const related=source?notes.filter(n=>n.source?.id===source.id&&n.source?.kind===source.kind).sort((a,b)=>(b.updated||0)-(a.updated||0)):[];
+  dlg.innerHTML='<div class="note-dialog-inner"><div class="note-card-head"><h2 id="note-dialog-title">'+(existing?'编辑笔记':'随手记')+'</h2>'+
+    '<button class="secondary" type="button" data-act="note-close" aria-label="关闭笔记">关闭</button></div>'+
+    (noteEditor.source?'<div class="note-source"><span class="tag red">'+esc(noteEditor.source.section||'练习题')+'</span> '+esc(noteEditor.source.title)+'</div>':'')+
+    (related.length&&!existing?'<div class="related-notes"><p class="subtle">本题已有笔记</p>'+
+      related.map(n=>'<button class="link-btn" type="button" data-act="note-open-related" data-id="'+esc(n.id)+'">'+esc(n.title||'未命名笔记')+'</button>').join('')+'</div>':'')+
+    '<form id="note-form"><label class="field-label" for="note-title">笔记标题</label>'+
+    '<input class="text-input" id="note-title" maxlength="160" placeholder="例如，易错知识点" value="'+esc(existing?existing.title:(source?'题目笔记':''))+'">'+
+    '<label class="field-label" for="note-body">笔记内容</label><textarea id="note-body" placeholder="记录解题思路、易错点或需要复习的内容">'+
+    esc(existing?existing.body:'')+'</textarea><div class="note-dialog-foot"><span id="note-status" role="status" class="subtle">输入内容后自动保存到本机</span>'+
+    '<button type="submit" class="primary">保存并关闭</button></div></form></div>';
+  if (!dlg.open) dlg.showModal();
+  document.getElementById('note-body').focus();
+}
+function updateNote(force) {
+  if (!noteEditor) return false;
+  const title=document.getElementById('note-title').value.trim();
+  const body=document.getElementById('note-body').value;
+  const status=document.getElementById('note-status');
+  if (!noteEditor.id&&!body.trim()&&!force) return false;
+  if (!noteEditor.id&&!body.trim()) {status.textContent='请先填写笔记内容。';return false;}
+  const now=Date.now();
+  let n=notes.find(x=>x.id===noteEditor.id);
+  if (!n) {
+    const id=typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'n-'+now+'-'+Math.random().toString(36).slice(2);
+    n={id:id,created:now,source:noteEditor.source};notes.push(n);noteEditor.id=id;
+  }
+  n.title=title||'未命名笔记';n.body=body;n.updated=now;
+  const ok=saveNotes();
+  status.textContent=ok?'已自动保存到本机':'本地保存失败，请检查浏览器存储空间。';
+  return ok;
+}
+function deleteNote(id) {
+  const n=notes.find(x=>x.id===id);
+  if (!n||!window.confirm('确定删除这条笔记吗？此操作无法撤销。')) return;
+  const previous=notes;notes=notes.filter(x=>x.id!==id);
+  if (!saveNotes()) {notes=previous;toast('删除失败，本地存储不可用。');return;}
+  render(false);toast('笔记已删除。');
+}
+window.addEventListener('storage',e=>{
+  if (e.key===notesKey||e.key===null) {
+    readNotes();
+    if (view==='notes'&&!noteEditor) render(false);
+  }
+});
 function persistSession() {stats.session=session;save();}
 function initItem() {
   session.stage=session.kind==='choice'?'choice':'select';
@@ -4418,6 +4567,7 @@ function subjectPlayer() {
 function playerView() {
   if (!session) {view='home';return configHome();}
   return '<div class="player"><div class="inline-tools"><button class="secondary" data-act="pause">'+ico('back',16)+'返回练习中心</button></div>'+
+    '<button class="note-fab" data-act="note-current">'+ico('notes',20)+'记笔记</button>'+
     progress()+(session.kind==='choice'?choicePlayer():subjectPlayer())+'</div>';
 }
 let summary=null;
@@ -4508,12 +4658,13 @@ function submitChoice() {
   persistSession();render(false);
 }
 function render(scrollTop) {
-  const html=view==='home'?configHome():view==='wrong'?wrongView():view==='stats'?statsView():view==='player'?playerView():doneView();
+  const html=view==='home'?configHome():view==='wrong'?wrongView():view==='stats'?statsView():view==='notes'?notesView():view==='player'?playerView():doneView();
   document.getElementById('app').innerHTML=shell(html);
   if (scrollTop) window.scrollTo({top:0,behavior:'auto'});
 }
 function go(v) {
-  if (!['home','wrong','stats'].includes(v)) return;
+  if (!['home','wrong','stats','notes'].includes(v)) return;
+  if (view==='player'&&session) persistSession();
   view=v;
   if (v==='wrong') {wrongKind='all';wrongChapter='all';search='';}
   render(true);
@@ -4529,13 +4680,18 @@ document.addEventListener('mousedown',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled) return;
   const a=b.dataset.act;
+  if (a==='note-current') {openNote(null,noteContext());return;}
+  if (a==='note-new') {openNote(null,null);return;}
+  if (a==='note-edit'||a==='note-open-related') {openNote(b.dataset.id,null);return;}
+  if (a==='note-delete') {deleteNote(b.dataset.id);return;}
+  if (a==='note-close') {closeNote();return;}
   if (a==='nav') {go(b.dataset.view);return;}
   if (a==='mode') {mode=b.dataset.mode;scope='all';type='all';qty=10;render(false);return;}
   if (a==='preset') {updateQty(b.dataset.qty);return;}
   if (a==='step') {updateQty(qty+Number(b.dataset.step));return;}
   if (a==='start') {randomStart();return;}
   if (a==='resume') {if(session){view='player';render(true);}return;}
-  if (a==='pause') {view='home';render(true);return;}
+  if (a==='pause') {if(session)persistSession();view='home';render(true);return;}
   if (a==='review') {review(b.dataset.id);return;}
   if (a==='chapter-wrong') {
     const ch=Number(b.dataset.chapter);
@@ -4606,6 +4762,11 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   const el=e.target;
+  if (el.id==='note-title'||el.id==='note-body') {updateNote(false);return;}
+  if (el.id==='note-search') {
+    noteSearch=el.value;
+    document.getElementById('note-results').innerHTML=noteCards();return;
+  }
   if (el.id==='qty') {
     if (el.value!==''&&Number(el.value)>0) qty=Math.floor(Number(el.value));
     document.querySelectorAll('[data-act="preset"]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.qty)===qty));
@@ -4632,6 +4793,11 @@ document.addEventListener('input',e=>{
   }
 });
 document.addEventListener('submit',e=>{
+  if (e.target.id==='note-form') {
+    e.preventDefault();
+    if (updateNote(true)) document.getElementById('note-dialog').close();
+    return;
+  }
   if(e.target.id==='dict-form'){e.preventDefault();if(session)checkWriting();}
 });
 render(false);
