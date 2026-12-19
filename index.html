@@ -4506,7 +4506,7 @@ function fillPassage(text, ranges) {
     const width=Math.min(28,Math.max(3,Array.from(part.answer).length*1.05+1));
     html+='<span class="fill-slot"><span class="fill-number" aria-hidden="true">'+(i+1)+'</span>'+
       '<input type="text" class="inline-fill '+(errors.has(i)?'fill-error':'')+'" data-fill-index="'+i+'" '+
-      'aria-label="第 '+(i+1)+' 处填空" '+(errors.has(i)?'aria-invalid="true"':'')+
+      'aria-label="第 '+(i+1)+' 处填空" aria-describedby="fill-keyboard-help" '+(errors.has(i)?'aria-invalid="true"':'')+
       ' autocomplete="off" autocapitalize="off" spellcheck="false" style="width:'+width+'em" value="'+esc(values[i]||'')+'">'+
       (session.stage==='cloze'?(session.hintIndex===i?'<span class="fill-answer" role="status">'+esc(part.answer)+'</span>'+
         '<button type="button" class="fill-hint" data-act="hint-copy">抄写三遍</button>':
@@ -4597,6 +4597,7 @@ function subjectPlayer() {
       (copy?'<span class="subtle">第 '+session.round+' / 3 遍</span>':'')+'</div>'+
       '<p class="subtle">'+(copy?'参照下方原文，在文段内填写高亮文字。每遍全部填对后进入下一遍。':
         '根据上下文填写空缺。想不起来时点击该处提示，查看答案并重新抄写三遍。')+'</p>'+
+      '<p class="subtle fill-keyboard-help" id="fill-keyboard-help">键盘 ← / → 切换填空，已有答案会自动选中。输入法选词时方向键用于选词；移动框内光标可用 Home、End 或鼠标。</p>'+
       (copy?'<div class="passage fill-reference" aria-label="抄写参考原文">'+markedPassage(text,marks,false,session.practicePhase==='repair')+'</div>':'')+
       '<form id="dict-form"><div class="passage fill-passage" aria-label="文段填空">'+fillPassage(text,marks)+'</div>'+note+
       (hinted?'<div class="feedback hint-answer" role="status"><b>第 '+(session.hintIndex+1)+' 处答案</b>'+esc(hinted.answer)+
@@ -4720,8 +4721,11 @@ function checkFills() {
   } else session.stage='fullWrite';
   persistSession();render(false);focusWriting();
 }
-function focusFill(index) {
-  const el=document.querySelector('[data-fill-index="'+index+'"]');if(el) el.focus();
+function focusFill(index, select=false) {
+  const el=document.querySelector('[data-fill-index="'+index+'"]');
+  if (!el||el.disabled) return false;
+  el.focus();if (select) el.select();
+  return true;
 }
 function checkWriting() {
   if (session.stage==='markCopy'||session.stage==='cloze') {checkFills();return;}
@@ -4767,6 +4771,26 @@ function updateQty(n) {
   const input=document.getElementById('qty');if(input) input.value=qty;
   document.querySelectorAll('[data-act="preset"]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.qty)===qty));
 }
+let composingFill=null;
+document.addEventListener('compositionstart',e=>{
+  if (e.target?.dataset?.fillIndex!==undefined) composingFill=e.target;
+});
+document.addEventListener('compositionend',e=>{
+  if (composingFill===e.target) composingFill=null;
+});
+document.addEventListener('keydown',e=>{
+  const field=e.target, index=field?.dataset?.fillIndex;
+  if (index===undefined||!session||!['markCopy','cloze'].includes(session.stage)) return;
+  if (e.defaultPrevented||e.isComposing||e.keyCode===229||composingFill===field||
+      e.altKey||e.ctrlKey||e.metaKey||e.shiftKey) return;
+  const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+  if (!step) return;
+  const next=Number(index)+step;
+  if (next<0) return;
+  const target=document.querySelector('[data-fill-index="'+next+'"]');
+  if (!target||target.disabled) return;
+  e.preventDefault();target.focus();target.select();
+});
 document.addEventListener('mousedown',e=>{
   if (e.target.closest('[data-act="add-mark"]')) e.preventDefault();
 });
