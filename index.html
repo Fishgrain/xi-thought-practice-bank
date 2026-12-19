@@ -189,6 +189,15 @@ textarea {display:block;width:100%;min-height:130px;padding:12px 14px;resize:ver
 #dict-input {min-height:170px}
 .mark-toolbar {position:sticky;top:8px;z-index:1;background:#fff;padding:8px 10px;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
 
+/* Inline blanks for marked-text copying and cloze practice */
+.fill-passage {line-height:2.65}
+.fill-slot {display:inline-flex;align-items:baseline;gap:2px;max-width:100%;vertical-align:baseline;white-space:normal}
+.fill-number {font-size:11px;color:var(--red);font-weight:700}
+.inline-fill {font:inherit;line-height:1.45;max-width:100%;min-width:2.8em;padding:2px 5px;border:1px solid #c89b98;border-bottom:2px solid var(--red);border-radius:5px;background:#fff;color:var(--ink)}
+.inline-fill:focus {outline:2px solid var(--red-line);outline-offset:1px}
+.inline-fill.fill-error {border-color:#b73742;background:#fff0f0}
+.fill-reference {margin-bottom:8px}
+
 </style>
   
   
@@ -4305,6 +4314,32 @@ function markedPassage(text, ranges, masked) {
   }
   return out+esc(text.slice(at));
 }
+// Each highlighted run of text becomes a blank. Punctuation and spacing stay visible.
+function fillParts(text, ranges) {
+  const parts=[];
+  for (const [start,end] of mergeMarks(ranges,text.length)) {
+    const selected=text.slice(start,end);
+    for (const match of selected.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) {
+      const from=start+match.index;
+      parts.push({start:from,end:from+match[0].length,answer:match[0]});
+    }
+  }
+  return parts;
+}
+function fillPassage(text, ranges) {
+  const parts=fillParts(text,ranges), values=session.fills||{}, errors=new Set(session.fillErrors||[]);
+  let html='',at=0;
+  parts.forEach((part,i)=>{
+    html+=esc(text.slice(at,part.start));
+    const width=Math.min(28,Math.max(3,Array.from(part.answer).length*1.05+1));
+    html+='<span class="fill-slot"><span class="fill-number" aria-hidden="true">'+(i+1)+'</span>'+
+      '<input type="text" class="inline-fill '+(errors.has(i)?'fill-error':'')+'" data-fill-index="'+i+'" '+
+      'aria-label="第 '+(i+1)+' 处填空" '+(errors.has(i)?'aria-invalid="true"':'')+
+      ' autocomplete="off" autocapitalize="off" spellcheck="false" style="width:'+width+'em" value="'+esc(values[i]||'')+'"></span>';
+    at=part.end;
+  });
+  return html+esc(text.slice(at));
+}
 function fullNormalize(s) {
   return String(s||'').normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s/g,'');
 }
@@ -4343,34 +4378,37 @@ function subjectPlayer() {
       '<button class="link-btn" data-act="clear-marks" '+(!marks.length?'disabled':'')+'>清空标记</button></div>'+
       '<div class="passage select-passage" id="mark-passage" tabindex="0">'+markedPassage(text,marks,false)+'</div>'+
       '<div class="actions"><button class="primary" data-act="start-marked" '+(!marks.length?'disabled':'')+'>开始三次抄写 '+ico('next',17)+'</button></div>';
+  } else if (stage==='markCopy'||stage==='cloze') {
+    const copy=stage==='markCopy';
+    body='<div class="inline-tools"><span class="tag red">'+(copy?'高亮填空抄写':'挖空填空默写')+'</span>'+
+      (copy?'<span class="subtle">第 '+session.round+' / 3 遍</span>':'')+'</div>'+
+      '<p class="subtle">'+(copy?'参照下方原文，在文段内填写高亮文字。每遍全部填对后进入下一遍。':
+        '根据上下文填写原先高亮的文字。标点已保留，全部填对后进入标题默写。')+'</p>'+
+      (copy?'<div class="passage fill-reference" aria-label="抄写参考原文">'+markedPassage(text,marks,false)+'</div>':'')+
+      '<form id="dict-form"><div class="passage fill-passage" aria-label="文段填空">'+fillPassage(text,marks)+'</div>'+note+
+      '<div class="actions"><button class="primary" type="submit">'+(copy?'确认本遍抄写':'提交填空')+'</button></div></form>';
   } else if (stage==='subjectEnd') {
     body='<div class="feedback good" role="status"><b>全文默写完成</b>已完整默出本专题文段。</div>'+
       '<div class="actions"><button class="primary" data-act="next">'+(session.index+1===session.items.length?'查看结果':'下一题')+ico('next',17)+'</button></div>';
   } else {
-    const initialCopy=stage==='markCopy', cloze=stage==='cloze', fullCopy=stage==='fullCopy', full=stage==='fullWrite';
-    const copy=initialCopy||fullCopy;
+    const fullCopy=stage==='fullCopy', full=stage==='fullWrite';
+    const copy=fullCopy;
     let reference='';
-    if (initialCopy) {
-      reference='<p class="subtle">参照文段，按顺序抄写高亮内容。每轮抄完全部高亮，连续完成三轮。</p>'+
-        '<div class="passage">'+markedPassage(text,marks,false)+'</div>';
-    } else if (cloze) {
-      reference='<p class="subtle">高亮内容已挖空，标点保留。请根据上下文默写完整文段。</p>'+
-        '<div class="passage">'+markedPassage(text,marks,true)+'</div>';
-    } else if (fullCopy) {
+    if (fullCopy) {
       reference='<p class="subtle">参照全文重新抄写三遍，每遍都需核对正确。</p><div class="passage">'+esc(text)+'</div>';
     } else if (full) {
       reference='<p class="subtle">请只根据标题默写全文。需要时可以逐步查看提示，或重新抄写全文三遍。</p>'+
         (session.hintChars?'<div class="passage hint-passage"><b>提示</b><br>'+esc(text.slice(0,session.hintChars))+'</div>':'');
     }
-    const label=initialCopy?'抄写高亮内容':cloze?'挖空默写':fullCopy?'全文抄写':'标题默写';
+    const label=fullCopy?'全文抄写':'标题默写';
     body='<div class="inline-tools"><span class="tag red">'+label+'</span>'+
       (copy?'<span class="subtle">第 '+session.round+' / 3 遍</span>':'')+'</div>'+reference+
       (full?'<div class="mark-tools"><button class="secondary" data-act="hint" '+(session.hintChars>=text.length?'disabled':'')+'>显示更多提示</button>'+
         '<button class="secondary" data-act="full-copy">重新抄写全文三遍</button></div>':'')+
       '<form id="dict-form"><label class="field-label" for="dict-input">'+
-      (initialCopy?'按顺序抄写所有高亮内容':copy?'请完整抄写全文':'请默写完整文段')+'</label>'+
+      (copy?'请完整抄写全文':'请默写完整文段')+'</label>'+
       '<textarea id="dict-input" autocomplete="off" spellcheck="false" placeholder="'+
-      (initialCopy?'在此输入高亮内容，按原文顺序排列':'在此输入完整文段')+'">'+esc(session.draft||'')+'</textarea>'+note+
+      '在此输入完整文段'+'">'+esc(session.draft||'')+'</textarea>'+note+
       '<div class="actions"><button class="primary" type="submit">'+(copy?'确认抄写':'提交默写')+'</button></div></form>';
   }
   return '<section class="panel question-panel"><div class="question-meta"><span class="tag red">主观专题</span>'+
@@ -4409,10 +4447,35 @@ function mismatch(actual, expected) {
   let i=0;while(i<a.length&&i<b.length&&a[i]===b[i]) i++;
   return '从第 '+(i+1)+' 个字符开始与原句不同，请核对后再试。';
 }
-function checkWriting() {
+function checkFills() {
   const {topic,text}=writingSource(), stage=session.stage;
-  const marks=mergeMarks(session.marks,text.length);
-  const expected=stage==='markCopy'?marks.map(([a,b])=>text.slice(a,b)).join('\n'):text;
+  const parts=fillParts(text,session.marks), values=session.fills||{};
+  if (!parts.length) {session.problem='没有可填写的文字，请重新选择高亮。';render(false);return;}
+  const errors=parts.map((part,i)=>fullNormalize(values[i])===fullNormalize(part.answer)?-1:i).filter(i=>i>=0);
+  if (errors.length) {
+    session.fillErrors=errors;
+    session.problem='还有 '+errors.length+' 处需要核对，请检查标出的填空。';
+    if (stage==='cloze' && parts.some((_,i)=>fullNormalize(values[i]))) {
+      session.itemWrong++;record(topic.id,'subject',false);
+    }
+    persistSession();render(false);focusFill(errors[0]);return;
+  }
+  session.problem='';session.fills={};session.fillErrors=[];session.draft='';session.hintChars=0;
+  if (stage==='markCopy') {
+    if (session.round<3) session.round++;
+    else {session.round=1;session.stage='cloze';}
+  } else {
+    record(topic.id,'subject',true);session.stage='fullWrite';
+  }
+  persistSession();render(false);focusWriting();
+}
+function focusFill(index) {
+  const el=document.querySelector('[data-fill-index="'+index+'"]');if(el) el.focus();
+}
+function checkWriting() {
+  if (session.stage==='markCopy'||session.stage==='cloze') {checkFills();return;}
+  const {topic,text}=writingSource(), stage=session.stage;
+  const expected=text;
   const input=session.draft||'';
   if (!fullNormalize(input)) {
     session.problem='请先输入内容。';render(false);focusWriting();return;
@@ -4425,17 +4488,18 @@ function checkWriting() {
     persistSession();render(false);focusWriting();return;
   }
   session.problem='';session.draft='';session.hintChars=0;
-  if (stage==='markCopy'||stage==='fullCopy') {
+  if (stage==='fullCopy') {
     if (session.round<3) session.round++;
-    else {session.round=1;session.stage=stage==='markCopy'?'cloze':'fullWrite';}
-  } else if (stage==='cloze') {
-    record(topic.id,'subject',true);session.stage='fullWrite';
+    else {session.round=1;session.stage='fullWrite';}
   } else if (stage==='fullWrite') {
     record(topic.id,'subject',true);session.stage='subjectEnd';
   }
   persistSession();render(false);focusWriting();
 }
-function focusWriting() {const el=document.getElementById('dict-input');if(el) el.focus();}
+function focusWriting() {
+  if (session && (session.stage==='markCopy'||session.stage==='cloze')) {focusFill(0);return;}
+  const el=document.getElementById('dict-input');if(el) el.focus();
+}
 function submitChoice() {
   if (!session || session.kind!=='choice' || session.submitted || !(session.selection||[]).length) return;
   const q=choiceById.get(session.items[session.index].id);
@@ -4495,7 +4559,7 @@ document.addEventListener('click',e=>{
     else if (a==='clear-marks') {session.marks=[];pendingSelection=null;}
     else if (a==='start-marked') {
       if (!session.marks.length) return;
-      session.stage='markCopy';session.round=1;session.draft='';session.problem='';
+      session.stage='markCopy';session.round=1;session.draft='';session.problem='';session.fills={};session.fillErrors=[];
     } else return;
     persistSession();render(false);if(session.stage==='markCopy')focusWriting();return;
   }
@@ -4547,6 +4611,14 @@ document.addEventListener('input',e=>{
     document.querySelectorAll('[data-act="preset"]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.qty)===qty));
   }
   if (el.id==='dict-input'&&session) session.draft=el.value;
+  if (el.dataset.fillIndex!==undefined && session && (session.stage==='markCopy'||session.stage==='cloze')) {
+    const i=Number(el.dataset.fillIndex);
+    if (!session.fills) session.fills={};
+    session.fills[i]=el.value;
+    session.fillErrors=(session.fillErrors||[]).filter(n=>n!==i);
+    el.classList.remove('fill-error');el.removeAttribute('aria-invalid');
+    persistSession();
+  }
   if (el.dataset.blankId && session) {
     if (!session.draftBlanks)session.draftBlanks={};
     session.draftBlanks[el.dataset.blankId]=el.value;
