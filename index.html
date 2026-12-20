@@ -4610,21 +4610,27 @@ function fillPassage(text, ranges) {
 function fullNormalize(s) {
   return String(s||'').normalize('NFKC').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s/g,'');
 }
+function fullDictationNormalize(s) {
+  return fullNormalize(s).replace(/\p{P}/gu,'');
+}
 // Map normalized characters back to the source so feedback can mark omissions in place.
 function normalizedUnits(s) {
   const units=[];let offset=0;
   for (const ch of String(s||'')) {
     const end=offset+ch.length;
-    for (const value of fullNormalize(ch)) units.push({value,start:offset,end});
+    for (const value of fullDictationNormalize(ch)) units.push({value,start:offset,end});
     offset=end;
   }
   return units;
+}
+function fullTextRanges(text) {
+  return mergeMarks(normalizedUnits(text).map(u=>[u.start,u.end]),text.length);
 }
 function mistakeRanges(expected, actual) {
   const a=normalizedUnits(expected), b=normalizedUnits(actual);
   const n=a.length,m=b.length;
   if (!n) return [];
-  if (!m || (n+1)*(m+1)>6000000) return [[0,expected.length]];
+  if (!m || (n+1)*(m+1)>6000000) return fullTextRanges(expected);
   const stride=m+1, table=new Uint16Array((n+1)*stride);
   for (let i=n-1;i>=0;i--) for (let j=m-1;j>=0;j--) {
     table[i*stride+j]=a[i].value===b[j].value?1+table[(i+1)*stride+j+1]:
@@ -4633,7 +4639,10 @@ function mistakeRanges(expected, actual) {
   const ranges=[];let i=0,j=0,start=-1,extra=false;
   function flush() {
     if (start<0) return;
-    if (i>start) ranges.push([a[start].start,a[i-1].end]);
+    if (i>start) {
+      // Keep punctuation outside the repair blanks even when a whole phrase was omitted.
+      for (let k=start;k<i;k++) ranges.push([a[k].start,a[k].end]);
+    }
     else if (extra) {const anchor=a[Math.min(start,n-1)];ranges.push([anchor.start,anchor.end]);}
     start=-1;extra=false;
   }
@@ -4758,7 +4767,7 @@ function subjectPlayer() {
     } else if (full) {
       reference='<p class="subtle">'+(session.reviewMode?
         '请根据标题默写完整文段。需要帮助时，可练习第一次标记的填空。':
-        '请根据标题默写完整文段。提交后系统会标出错漏，并安排针对性练习。')+'</p>';
+        '请根据标题默写完整文段。提交后系统会标出错漏，并安排针对性练习。')+'标点和空格不计入判定。</p>';
     }
     const label=fullCopy?'全文抄写':'标题默写';
     body='<div class="inline-tools"><span class="tag red">'+label+'</span>'+
@@ -4962,9 +4971,9 @@ function checkWriting() {
   const {topic,text}=writingSource(), stage=session.stage;
   const input=session.draft||'';
   if (stage!=='fullWrite') return;
-  if (fullNormalize(input)!==fullNormalize(text)) {
+  if (fullDictationNormalize(input)!==fullDictationNormalize(text)) {
     session.mistakes=mistakeRanges(text,input);
-    if (!fillParts(text,session.mistakes,true).length) session.mistakes=[[0,text.length]];
+    if (!fillParts(text,session.mistakes,true).length) session.mistakes=fullTextRanges(text);
     session.itemWrong++;record(topic.id,'subject',false);
     session.problem='';session.stage='fullFeedback';
     persistSession();render(true);return;
