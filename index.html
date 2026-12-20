@@ -4095,6 +4095,44 @@ function ico(name, size) {
 function esc(v) {return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const key = 'xi-practice-bank-v1';
 const notesKey = 'xi-practice-bank-notes-v1';
+const highlightsKey = 'xi-practice-bank-highlights-v1';
+// Keep the first confirmed selection for each passage, separately from repair marks.
+function passageSignature(text) {
+  let hash=2166136261;
+  for (let i=0;i<text.length;i++) hash=Math.imul(hash^text.charCodeAt(i),16777619);
+  return text.length+':'+(hash>>>0);
+}
+function readHighlights() {
+  try {
+    const data=JSON.parse(localStorage.getItem(highlightsKey)||'{}'), result=new Map();
+    if (!data || typeof data!=='object') return result;
+    for (const [id,entry] of Object.entries(data)) {
+      const topic=topicById.get(id);
+      if (!topic || !entry || !Array.isArray(entry.marks)) continue;
+      const text=subjectText(topic);
+      if (entry.signature!==passageSignature(text)) continue;
+      const ranges=entry.marks.filter(r=>Array.isArray(r)&&Number.isInteger(r[0])&&Number.isInteger(r[1]));
+      const marks=mergeMarks(ranges,text.length);
+      if (marks.some(([a,b])=>/[\p{L}\p{N}\p{M}]/u.test(text.slice(a,b)))) result.set(id,marks);
+    }
+    return result;
+  } catch (_) {return null;}
+}
+let highlights=readHighlights()||new Map();
+function rememberHighlights(topic, ranges) {
+  const text=subjectText(topic), marks=mergeMarks(ranges,text.length);
+  if (!marks.some(([a,b])=>/[\p{L}\p{N}\p{M}]/u.test(text.slice(a,b)))) return false;
+  const saved=readHighlights();
+  if (saved) for (const [id,value] of saved) highlights.set(id,value);
+  if (!highlights.has(topic.id)) highlights.set(topic.id,marks);
+  try {
+    const data=Object.fromEntries(Array.from(highlights,([id,value])=>[id,{
+      signature:passageSignature(subjectText(topicById.get(id))),marks:value
+    }]));
+    localStorage.setItem(highlightsKey,JSON.stringify(data));
+    return true;
+  } catch (_) {return false;}
+}
 let notes = [], notesStorageOK=true, noteSearch='', noteEditor=null;
 function readNotes() {
   try {
@@ -4135,6 +4173,13 @@ if (session && session.kind==='subject' && session.flowVersion!==3) {
     }
   } else initItem();
   persistSession();
+}
+// Recover an active older session's original selection when it is still available.
+if (session && session.kind==='subject' && session.practicePhase==='initial' &&
+    ['markCopy','cloze','fullWrite','fullFeedback','subjectEnd'].includes(session.stage) &&
+    Array.isArray(session.marks) && session.marks.length) {
+  const topic=topicById.get(session.items[session.index].id);
+  if (!highlights.has(topic.id)) rememberHighlights(topic,session.marks);
 }
 function validSession(s) {
   if (!s || !Array.isArray(s.items) || !s.items.length || !['choice','subject'].includes(s.kind) ||
@@ -4401,6 +4446,9 @@ window.addEventListener('storage',e=>{
     readNotes();
     if (view==='notes'&&!noteEditor) render(false);
   }
+  if (e.key===highlightsKey||e.key===null) {
+    highlights=readHighlights()||new Map();
+  }
 });
 function persistSession() {stats.session=session;save();}
 function initItem() {
@@ -4410,8 +4458,14 @@ function initItem() {
   session.fieldIndex=0;session.round=1;session.draft='';session.problem='';session.revealed=false;session.itemWrong=0;
   if (session.kind==='subject') {
     session.flowVersion=3;session.marks=[];session.hintChars=0;session.practicePhase='initial';
-    session.fills={};session.fillErrors=[];session.hintIndex=null;session.mistakes=[];
+    session.fills={};session.fillErrors=[];session.hintIndex=null;session.mistakes=[];session.reviewMode=false;session.notice='';
     const item=session.items[session.index], topic=topicById.get(item.id);
+    const original=highlights.get(topic.id);
+    if (original && original.length) {
+      session.marks=original.map(r=>r.slice());session.stage='fullWrite';session.reviewMode=true;
+      session.practicePhase='originalReview';
+      return;
+    }
     if (item.fieldId && item.fieldId!==topic.id && fieldById.has(item.fieldId)) {
       const phrase=fieldById.get(item.fieldId).field.text;
       const at=subjectText(topic).indexOf(phrase);
@@ -4581,6 +4635,7 @@ function subjectPlayer() {
   const marks=mergeMarks(session.marks,text.length);
   let body='';
   const note=session.problem?'<div class="feedback bad" role="status"><b>还需核对</b>'+esc(session.problem)+'</div>':'';
+  const notice=session.notice?'<p class="subtle" role="status">'+esc(session.notice)+'</p>':'';
   if (stage==='select') {
     body='<p class="subtle">在完整文段中拖动选中文字，再点击“标记所选文字”。可以分多次标记，标记后即可开始练习。</p>'+
       '<div class="inline-tools"><span class="tag red">标记高亮</span><span class="subtle">已标记 '+marks.length+' 处</span></div>'+
@@ -4595,7 +4650,7 @@ function subjectPlayer() {
     const hinted=stage==='cloze'&&Number.isInteger(session.hintIndex)?parts[session.hintIndex]:null;
     body='<div class="inline-tools"><span class="tag red">'+(copy?'高亮填空抄写':'挖空填空默写')+'</span>'+
       (copy?'<span class="subtle">第 '+session.round+' / 3 遍</span>':'')+'</div>'+
-      '<p class="subtle">'+(copy?'参照下方原文，在文段内填写高亮文字。每遍全部填对后进入下一遍。':
+      notice+'<p class="subtle">'+(copy?'参照下方原文，在文段内填写高亮文字。每遍全部填对后进入下一遍。':
         '根据上下文填写空缺。想不起来时点击该处提示，查看答案并重新抄写三遍。')+'</p>'+
       '<p class="subtle fill-keyboard-help" id="fill-keyboard-help">键盘 ← / → 切换填空，已有答案会自动选中。输入法选词时方向键用于选词；移动框内光标可用 Home、End 或鼠标。</p>'+
       (copy?'<div class="passage fill-reference" aria-label="抄写参考原文">'+markedPassage(text,marks,false,session.practicePhase==='repair')+'</div>':'')+
@@ -4620,7 +4675,9 @@ function subjectPlayer() {
     if (fullCopy) {
       reference='<p class="subtle">参照全文重新抄写三遍，每遍都需核对正确。</p><div class="passage">'+esc(text)+'</div>';
     } else if (full) {
-      reference='<p class="subtle">请根据标题默写完整文段。提交后系统会标出错漏，并安排针对性练习。</p>';
+      reference='<p class="subtle">'+(session.reviewMode?
+        '请根据标题默写完整文段。需要帮助时，可练习第一次标记的填空。':
+        '请根据标题默写完整文段。提交后系统会标出错漏，并安排针对性练习。')+'</p>';
     }
     const label=fullCopy?'全文抄写':'标题默写';
     body='<div class="inline-tools"><span class="tag red">'+label+'</span>'+
@@ -4629,7 +4686,8 @@ function subjectPlayer() {
       (copy?'请完整抄写全文':'请默写完整文段')+'</label>'+
       '<textarea id="dict-input" maxlength="'+(text.length*3+300)+'" autocomplete="off" spellcheck="false" placeholder="'+
       '在此输入完整文段'+'">'+esc(session.draft||'')+'</textarea>'+note+
-      '<div class="actions"><button class="primary" type="submit">'+(copy?'确认抄写':'提交默写')+'</button></div></form>';
+      '<div class="actions"><button class="primary" type="submit">'+(copy?'确认抄写':'提交默写')+'</button>'+
+      (full&&session.reviewMode?'<button class="secondary" type="button" data-act="original-cloze">想不起来，练习首次高亮</button>':'')+'</div></form>';
   }
   return '<section class="panel question-panel"><div class="question-meta"><span class="tag red">主观专题</span>'+
     (session.items[session.index].fieldId?'<span class="tag">错句复习</span>':'')+'</div>'+
@@ -4700,6 +4758,13 @@ function mismatch(actual, expected) {
   let i=0;while(i<a.length&&i<b.length&&a[i]===b[i]) i++;
   return '从第 '+(i+1)+' 个字符开始与原句不同，请核对后再试。';
 }
+function startOriginalCloze(topic, reason) {
+  const original=highlights.get(topic.id)||session.marks;
+  session.marks=original.map(r=>r.slice());session.practicePhase='originalReview';
+  session.stage='cloze';session.fills={};session.fillErrors=[];session.hintIndex=null;
+  session.draft='';session.problem='';session.notice=reason;
+  persistSession();render(true);focusWriting();
+}
 function checkFills() {
   const {topic,text}=writingSource(), stage=session.stage;
   if (stage==='cloze'&&Number.isInteger(session.hintIndex)) return;
@@ -4707,14 +4772,17 @@ function checkFills() {
   if (!parts.length) {session.problem='没有可填写的文字，请重新选择高亮。';render(false);return;}
   const errors=parts.map((part,i)=>fullNormalize(values[i])===fullNormalize(part.answer)?-1:i).filter(i=>i>=0);
   if (errors.length) {
+    if (stage==='cloze') {
+      session.itemWrong++;record(topic.id,'subject',false);
+      session.stage='markCopy';session.round=1;session.fills={};session.fillErrors=[];
+      session.hintIndex=null;session.problem='';session.notice='挖空默写未通过，请先抄写三遍，再重新默写。';
+      persistSession();render(true);focusWriting();return;
+    }
     session.fillErrors=errors;
     session.problem='还有 '+errors.length+' 处需要核对，请检查标出的填空。';
-    if (stage==='cloze' && parts.some((_,i)=>fullNormalize(values[i]))) {
-      session.itemWrong++;record(topic.id,'subject',false);
-    }
     persistSession();render(false);focusFill(errors[0]);return;
   }
-  session.problem='';session.fills={};session.fillErrors=[];session.draft='';session.hintIndex=null;
+  session.problem='';session.notice='';session.fills={};session.fillErrors=[];session.draft='';session.hintIndex=null;
   if (stage==='markCopy') {
     if (session.round<3) session.round++;
     else {session.round=1;session.stage='cloze';}
@@ -4733,13 +4801,17 @@ function checkWriting() {
   const input=session.draft||'';
   if (stage!=='fullWrite') return;
   if (fullNormalize(input)!==fullNormalize(text)) {
+    if (session.reviewMode) {
+      session.itemWrong++;record(topic.id,'subject',false);
+      startOriginalCloze(topic,'全文默写未通过，先练习第一次标记的填空。');return;
+    }
     session.mistakes=mistakeRanges(text,input);
     if (!fillParts(text,session.mistakes,true).length) session.mistakes=[[0,text.length]];
     session.itemWrong++;record(topic.id,'subject',false);
     session.problem='';session.stage='fullFeedback';
     persistSession();render(true);return;
   }
-  session.problem='';session.draft='';session.mistakes=[];session.hintIndex=null;
+  session.problem='';session.notice='';session.draft='';session.mistakes=[];session.hintIndex=null;
   record(topic.id,'subject',true);session.stage='subjectEnd';
   persistSession();render(false);focusWriting();
 }
@@ -4808,7 +4880,12 @@ document.addEventListener('click',e=>{
   if (a==='step') {updateQty(qty+Number(b.dataset.step));return;}
   if (a==='start') {randomStart();return;}
   if (a==='resume') {if(session){if(session.waiting){summary=sessionSummary();view='done';}else view='player';render(true);}return;}
-  if (a==='skip-subject' && session?.kind==='subject' && session.stage!=='subjectEnd') {advanceItem(true);return;}
+  if (a==='skip-subject' && session?.kind==='subject' && session.stage!=='subjectEnd') {
+    if (session.stage==='select' && session.marks.length) {
+      rememberHighlights(topicById.get(session.items[session.index].id),session.marks);
+    }
+    advanceItem(true);return;
+  }
   if (a==='retry-deferred') {retryDeferred();return;}
   if (a==='end-deferred' && session?.waiting) {
     summary={...sessionSummary(),skipped:(session.deferred||[]).length,pending:0};
@@ -4838,6 +4915,9 @@ document.addEventListener('click',e=>{
     else if (a==='clear-marks') {session.marks=[];pendingSelection=null;}
     else if (a==='start-marked') {
       if (!session.marks.length) return;
+      if (!rememberHighlights(topicById.get(session.items[session.index].id),session.marks)) {
+        toast('高亮暂存于本次页面，本地保存不可用。');
+      }
       session.stage='markCopy';session.round=1;session.draft='';session.problem='';session.fills={};session.fillErrors=[];
     } else return;
     persistSession();render(false);if(session.stage==='markCopy')focusWriting();return;
@@ -4849,7 +4929,13 @@ document.addEventListener('click',e=>{
   }
   if (a==='hint-copy' && session.stage==='cloze' && Number.isInteger(session.hintIndex)) {
     session.stage='markCopy';session.round=1;session.fills={};session.fillErrors=[];session.hintIndex=null;session.problem='';
+    session.notice='请将标记内容重新抄写三遍，再继续默写。';
     persistSession();render(false);focusWriting();return;
+  }
+  if (a==='original-cloze' && session.kind==='subject' && session.stage==='fullWrite' && session.reviewMode) {
+    const topic=topicById.get(session.items[session.index].id);
+    session.itemWrong++;record(topic.id,'subject',false);
+    startOriginalCloze(topic,'先练习第一次标记的填空。');return;
   }
   if (a==='start-repair' && session.stage==='fullFeedback') {
     session.marks=mergeMarks(session.mistakes,writingSource().text.length);session.practicePhase='repair';
