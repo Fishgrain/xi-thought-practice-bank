@@ -202,6 +202,15 @@ textarea {display:block;width:100%;min-height:130px;padding:12px 14px;resize:ver
 .fill-result.passed {color:#237453}
 .review-fills {display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .cloze-review .fill-hint {white-space:normal;background:#fff;color:var(--red-dark)}
+.sentence-results {list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+.sentence-results li {border:1px solid var(--line);border-radius:9px;padding:10px 13px;scroll-margin-top:70px}
+.sentence-results .sentence-failed {border-color:var(--red-line);background:#fff8f7}
+.sentence-status {font-size:12px;font-weight:700;margin-bottom:3px;color:var(--muted)}
+.sentence-failed .sentence-status {color:var(--red-dark)}
+.sentence-passed .sentence-status {color:var(--green)}
+.sentence-text {line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.sentence-link {color:var(--red-dark);background:white;border:1px solid var(--red-line);border-radius:16px;padding:3px 10px;text-decoration:none;font-size:13px}
+.sentence-link:hover {text-decoration:underline}
 .fill-reference {margin-bottom:8px}
 .subject-toolbar {position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0;margin:0 0 8px}
 .subject-toolbar+.inline-tools {margin-top:10px}
@@ -4637,6 +4646,35 @@ function mistakeRanges(expected, actual) {
   flush();
   return mergeMarks(ranges,expected.length);
 }
+// Split the reference at sentence endings and map character-level differences to sentences.
+function sentenceResults(text, mistakes) {
+  const ranges=mergeMarks(mistakes,text.length), results=[];
+  const endings=/[。！？!?；;]+[”’」』）》】"']*|\.(?=\s|$)|\n+/gu;
+  let start=0;
+  function add(end) {
+    const part=text.slice(start,end);
+    if (part.trim()) {
+      const differences=ranges.filter(([a,b])=>a<end&&b>start)
+        .map(([a,b])=>[Math.max(a,start)-start,Math.min(b,end)-start]);
+      results.push({text:part,differences,failed:differences.length>0});
+    }
+    start=end;
+  }
+  for (const match of text.matchAll(endings)) add(match.index+match[0].length);
+  if (start<text.length) add(text.length);
+  return results;
+}
+function fullSentenceReview(text, mistakes) {
+  const sentences=sentenceResults(text,mistakes);
+  const failed=sentences.map((s,i)=>s.failed?i:-1).filter(i=>i>=0);
+  return '<div class="feedback bad full-review-summary" role="status"><b>全文默写未通过</b>'+
+    '共 '+failed.length+' 句有错漏。红色标记对应差异或多写位置。<div class="review-fills">'+
+    failed.map(i=>'<a class="sentence-link" href="#full-sentence-'+i+'">第 '+(i+1)+' 句</a>').join('')+
+    '</div></div><ol class="sentence-results" aria-label="逐句核对结果">'+
+    sentences.map((s,i)=>'<li id="full-sentence-'+i+'" tabindex="-1" class="'+(s.failed?'sentence-failed':'sentence-passed')+'">'+
+      '<div class="sentence-status">第 '+(i+1)+' 句 · '+(s.failed?'未通过':'已通过')+'</div>'+
+      '<div class="sentence-text">'+markedPassage(s.text,s.differences,false,true)+'</div></li>').join('')+'</ol>';
+}
 function writingSource() {
   const t=topicById.get(session.items[session.index].id);
   return {topic:t,text:subjectText(t)};
@@ -4703,10 +4741,11 @@ function subjectPlayer() {
         '<button class="primary" type="submit">'+(copy?'确认本遍抄写':'提交填空')+'</button>')+'</div></form>';
   } else if (stage==='fullFeedback') {
     body='<div class="inline-tools"><span class="tag red">全文错漏</span></div>'+
-      '<p class="subtle">红色标出与原文不一致的部分。接下来将这些部分挖空，抄写三遍并默写，再挑战全文。</p>'+
-      '<div class="passage" aria-label="标注错漏的原文">'+markedPassage(text,session.mistakes||[],false,true)+'</div>'+
+      '<p class="subtle">'+(session.reviewMode?'查看未通过的句子后，继续练习首次标记的填空。':
+        '查看未通过的句子后，针对错漏抄写并默写，再挑战全文。')+'</p>'+
+      fullSentenceReview(text,session.mistakes||[])+
       '<details class="attempt-details"><summary>查看刚才的默写</summary><div class="passage">'+esc(session.draft||'（未填写）')+'</div></details>'+
-      '<div class="actions"><button class="primary" data-act="start-repair">开始错漏抄写</button></div>';
+      '<div class="actions"><button class="primary" data-act="start-repair">'+(session.reviewMode?'练习首次高亮填空':'开始错漏抄写')+'</button></div>';
   } else if (stage==='subjectEnd') {
     body='<div class="feedback good" role="status"><b>全文默写完成</b>已完整默出本专题文段。</div>'+
       '<div class="actions"><button class="primary" data-act="next">'+(session.index+1===session.items.length?'查看结果':'下一题')+ico('next',17)+'</button></div>';
@@ -4924,10 +4963,6 @@ function checkWriting() {
   const input=session.draft||'';
   if (stage!=='fullWrite') return;
   if (fullNormalize(input)!==fullNormalize(text)) {
-    if (session.reviewMode) {
-      session.itemWrong++;record(topic.id,'subject',false);
-      startOriginalCloze(topic,'全文默写未通过，先练习第一次标记的填空。');return;
-    }
     session.mistakes=mistakeRanges(text,input);
     if (!fillParts(text,session.mistakes,true).length) session.mistakes=[[0,text.length]];
     session.itemWrong++;record(topic.id,'subject',false);
@@ -5078,6 +5113,9 @@ document.addEventListener('click',e=>{
     startOriginalCloze(topic,'先练习第一次标记的填空。');return;
   }
   if (a==='start-repair' && session.stage==='fullFeedback') {
+    if (session.reviewMode) {
+      startOriginalCloze(topicById.get(session.items[session.index].id),'全文默写未通过，先练习第一次标记的填空。');return;
+    }
     session.marks=mergeMarks(session.mistakes,writingSource().text.length);session.practicePhase='repair';
     session.stage='markCopy';session.round=1;session.fills={};session.fillErrors=[];session.copyIndices=null;session.clozeFeedback=false;session.hintIndex=null;
     session.draft='';session.problem='';persistSession();render(true);focusWriting();return;
