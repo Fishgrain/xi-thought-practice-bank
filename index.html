@@ -4474,7 +4474,7 @@ function initItem() {
   session.fieldIndex=0;session.round=1;session.draft='';session.problem='';session.revealed=false;session.itemWrong=0;
   if (session.kind==='subject') {
     session.flowVersion=3;session.marks=[];session.hintChars=0;session.practicePhase='initial';
-    session.fills={};session.fillErrors=[];session.clozeFeedback=false;session.hintIndex=null;session.mistakes=[];session.reviewMode=false;session.notice='';
+    session.fills={};session.fillErrors=[];session.copyIndices=null;session.clozeFeedback=false;session.hintIndex=null;session.mistakes=[];session.reviewMode=false;session.notice='';
     session.directTarget=null;session.directReturn=null;
     const item=session.items[session.index], topic=topicById.get(item.id);
     const original=highlights.get(topic.id);
@@ -4569,8 +4569,16 @@ function fillParts(text, ranges, punctuation=false) {
   }
   return parts;
 }
+function stageFillParts(text, ranges) {
+  const parts=fillParts(text,ranges,session.practicePhase==='repair').map((part,index)=>({...part,sourceIndex:index}));
+  if (session.stage==='markCopy' && Array.isArray(session.copyIndices) && session.copyIndices.length) {
+    const selected=new Set(session.copyIndices);
+    return parts.filter(part=>selected.has(part.sourceIndex));
+  }
+  return parts;
+}
 function fillPassage(text, ranges) {
-  const parts=fillParts(text,ranges,session.practicePhase==='repair'), values=session.fills||{}, errors=new Set(session.fillErrors||[]);
+  const parts=stageFillParts(text,ranges), values=session.fills||{}, errors=new Set(session.fillErrors||[]);
   const reviewed=session.stage==='cloze'&&session.clozeFeedback;
   let html='',at=0;
   parts.forEach((part,i)=>{
@@ -4578,9 +4586,9 @@ function fillPassage(text, ranges) {
     const width=Math.min(28,Math.max(3,Array.from(part.answer).length*1.05+1));
     const failed=errors.has(i), empty=!fullNormalize(values[i]);
     const result=reviewed?(failed?(empty?'未填写':'填写有误'):'已通过'):'';
-    html+='<span class="fill-slot"><span class="fill-number" aria-hidden="true">'+(i+1)+'</span>'+
+    html+='<span class="fill-slot"><span class="fill-number" aria-hidden="true">'+(part.sourceIndex+1)+'</span>'+
       '<input type="text" class="inline-fill '+(failed?'fill-error':reviewed?'fill-correct':'')+'" data-fill-index="'+i+'" '+
-      'aria-label="第 '+(i+1)+' 处填空'+(result?'，'+result:'')+'" aria-describedby="fill-keyboard-help" '+(failed?'aria-invalid="true"':'')+(reviewed?' readonly':'')+
+      'aria-label="第 '+(part.sourceIndex+1)+' 处填空'+(result?'，'+result:'')+'" aria-describedby="fill-keyboard-help" '+(failed?'aria-invalid="true"':'')+(reviewed?' readonly':'')+
       ' autocomplete="off" autocapitalize="off" spellcheck="false" style="width:'+width+'em" value="'+esc(values[i]||'')+'">'+
       (reviewed?'<span class="fill-result '+(failed?'failed':'passed')+'">'+result+'</span>':'')+
       (session.stage==='cloze'&&(!reviewed||failed)?(session.hintIndex===i?'<span class="fill-answer" role="status">'+esc(part.answer)+'</span>'+
@@ -4670,6 +4678,8 @@ function subjectPlayer() {
   } else if (stage==='markCopy'||stage==='cloze') {
     const copy=stage==='markCopy';
     const parts=fillParts(text,marks,session.practicePhase==='repair');
+    const copyParts=copy?stageFillParts(text,marks):[];
+    const targeted=copy&&Array.isArray(session.copyIndices)&&session.copyIndices.length>0;
     const hinted=stage==='cloze'&&Number.isInteger(session.hintIndex)?parts[session.hintIndex]:null;
     const failed=stage==='cloze'&&session.clozeFeedback?(session.fillErrors||[]):[];
     const review=failed.length?'<div class="feedback bad cloze-review" role="status"><b>挖空默写未通过</b>'+
@@ -4678,11 +4688,13 @@ function subjectPlayer() {
         (fullNormalize((session.fills||{})[i])?'填写有误':'未填写')+'</button>').join('')+'</div></div>':'';
     body='<div class="inline-tools"><span class="tag red">'+(copy?'高亮填空抄写':'挖空填空默写')+'</span>'+
       (copy?'<span class="subtle">第 '+session.round+' / 3 遍</span>':'')+'</div>'+
-      notice+'<p class="subtle">'+(copy?'参照下方原文，在文段内填写高亮文字。每遍全部填对后进入下一遍。':
+      notice+'<p class="subtle">'+(targeted?'只抄写未通过的 '+copyParts.length+' 处填空。每遍全部填对后进入下一遍。':
+        copy?'参照下方原文，在文段内填写高亮文字。每遍全部填对后进入下一遍。':
         '根据上下文填写空缺。想不起来时点击该处提示，查看答案并重新抄写三遍。')+'</p>'+
       '<p class="subtle fill-keyboard-help" id="fill-keyboard-help">'+(failed.length?'当前显示本次提交结果，点击上方编号可定位对应填空。':
         '键盘 ← / → 切换填空，已有答案会自动选中。输入法选词时方向键用于选词；移动框内光标可用 Home、End 或鼠标。')+'</p>'+
-      (copy?'<div class="passage fill-reference" aria-label="抄写参考原文">'+markedPassage(text,marks,false,session.practicePhase==='repair')+'</div>':'')+
+      (copy?'<div class="passage fill-reference" aria-label="抄写参考原文">'+
+        markedPassage(text,targeted?copyParts.map(p=>[p.start,p.end]):marks,false,session.practicePhase==='repair')+'</div>':'')+
       '<form id="dict-form">'+review+'<div class="passage fill-passage" aria-label="文段填空">'+fillPassage(text,marks)+'</div>'+note+
       (hinted?'<div class="feedback hint-answer" role="status"><b>第 '+(session.hintIndex+1)+' 处答案</b>'+esc(hinted.answer)+
         '<p>查看答案后，请将当前填空内容重新抄写三遍，再继续默写。</p></div>':'')+
@@ -4804,7 +4816,7 @@ function mismatch(actual, expected) {
 function startOriginalCloze(topic, reason) {
   const original=highlights.get(topic.id)||session.marks;
   session.marks=original.map(r=>r.slice());session.practicePhase='originalReview';
-  session.stage='cloze';session.fills={};session.fillErrors=[];session.clozeFeedback=false;session.hintIndex=null;
+  session.stage='cloze';session.fills={};session.fillErrors=[];session.copyIndices=null;session.clozeFeedback=false;session.hintIndex=null;
   session.draft='';session.problem='';session.notice=reason;
   persistSession();render(true);focusWriting();
 }
@@ -4828,7 +4840,7 @@ function enterDirect() {
     } else if (stage!=='fullWrite') {
       const original=highlights.get(topic.id);
       session.stage='fullWrite';session.draft='';session.problem='';session.notice='';
-      session.fills={};session.fillErrors=[];session.clozeFeedback=false;session.hintIndex=null;
+      session.fills={};session.fillErrors=[];session.copyIndices=null;session.clozeFeedback=false;session.hintIndex=null;
       session.reviewMode=!!original;session.practicePhase=original?'originalReview':'initial';
       session.marks=original?original.map(r=>r.slice()):[];
     }
@@ -4837,7 +4849,7 @@ function enterDirect() {
   }
   if (stage==='cloze') {
     if (session.clozeFeedback) {
-      session.clozeFeedback=false;session.fills={};session.fillErrors=[];session.hintIndex=null;session.notice='';
+      session.clozeFeedback=false;session.fills={};session.fillErrors=[];session.copyIndices=null;session.hintIndex=null;session.notice='';
     }
     persistSession();render(false);focusWriting();return;
   }
@@ -4851,7 +4863,7 @@ function enterDirect() {
   }
   if (!marks) {
     if (stage!=='select') {
-      const keys=['stage','marks','practicePhase','reviewMode','round','draft','problem','notice','fills','fillErrors','hintIndex','mistakes'];
+      const keys=['stage','marks','practicePhase','reviewMode','round','draft','problem','notice','fills','fillErrors','copyIndices','clozeFeedback','hintIndex','mistakes'];
       session.directReturn=Object.fromEntries(keys.map(k=>[k,session[k]]));
       session.stage='select';session.marks=[];session.problem='';session.notice='';
     }
@@ -4860,22 +4872,26 @@ function enterDirect() {
   }
   session.marks=marks.map(r=>r.slice());session.practicePhase=phase;session.reviewMode=!!review;
   session.stage='cloze';session.round=1;session.draft='';session.problem='';session.notice='';
-  session.fills={};session.fillErrors=[];session.clozeFeedback=false;session.hintIndex=null;session.directTarget=null;session.directReturn=null;
+  session.fills={};session.fillErrors=[];session.copyIndices=null;session.clozeFeedback=false;session.hintIndex=null;session.directTarget=null;session.directReturn=null;
   persistSession();render(true);focusWriting();
 }
 function cancelDirectMark() {
   if (session.directReturn) Object.assign(session,session.directReturn);
   session.directTarget=null;session.directReturn=null;persistSession();render(true);focusWriting();
 }
-function restartClozeCopy() {
+function restartClozeCopy(indices) {
+  const {text}=writingSource(), count=fillParts(text,session.marks,session.practicePhase==='repair').length;
+  const selected=Array.from(new Set(indices)).filter(i=>Number.isInteger(i)&&i>=0&&i<count).sort((a,b)=>a-b);
+  if (!selected.length) return;
+  session.copyIndices=selected;
   session.stage='markCopy';session.round=1;session.fills={};session.fillErrors=[];session.clozeFeedback=false;
-  session.hintIndex=null;session.problem='';session.notice='请将标记内容重新抄写三遍，再继续默写。';
+  session.hintIndex=null;session.problem='';session.notice='请只抄写未通过的填空三遍，再继续默写。';
   persistSession();render(true);focusWriting();
 }
 function checkFills() {
   const {topic,text}=writingSource(), stage=session.stage;
   if (stage==='cloze'&&(Number.isInteger(session.hintIndex)||session.clozeFeedback)) return;
-  const parts=fillParts(text,session.marks,session.practicePhase==='repair'), values=session.fills||{};
+  const parts=stageFillParts(text,session.marks), values=session.fills||{};
   if (!parts.length) {session.problem='没有可填写的文字，请重新选择高亮。';render(false);return;}
   const errors=parts.map((part,i)=>fullNormalize(values[i])===fullNormalize(part.answer)?-1:i).filter(i=>i>=0);
   if (errors.length) {
@@ -4892,7 +4908,7 @@ function checkFills() {
   session.problem='';session.notice='';session.fills={};session.fillErrors=[];session.clozeFeedback=false;session.draft='';session.hintIndex=null;
   if (stage==='markCopy') {
     if (session.round<3) session.round++;
-    else {session.round=1;session.stage='cloze';}
+    else {session.round=1;session.stage='cloze';session.copyIndices=null;}
   } else session.stage='fullWrite';
   persistSession();render(false);focusWriting();
 }
@@ -5036,7 +5052,7 @@ document.addEventListener('click',e=>{
       if (!session.marks.length) return;
       if (session.directTarget==='cloze') {directChoice='cloze';enterDirect();return;}
       saveSelectedHighlights(topicById.get(session.items[session.index].id));
-      session.stage='markCopy';session.round=1;session.draft='';session.problem='';session.fills={};session.fillErrors=[];session.clozeFeedback=false;
+      session.stage='markCopy';session.round=1;session.draft='';session.problem='';session.fills={};session.fillErrors=[];session.copyIndices=null;session.clozeFeedback=false;
     } else return;
     persistSession();render(false);if(session.stage==='markCopy')focusWriting();return;
   }
@@ -5051,10 +5067,10 @@ document.addEventListener('click',e=>{
     return;
   }
   if (a==='retry-cloze-copy' && session.stage==='cloze' && session.clozeFeedback) {
-    restartClozeCopy();return;
+    restartClozeCopy(session.fillErrors);return;
   }
   if (a==='hint-copy' && session.stage==='cloze' && Number.isInteger(session.hintIndex)) {
-    restartClozeCopy();return;
+    restartClozeCopy(session.clozeFeedback?session.fillErrors:[session.hintIndex]);return;
   }
   if (a==='original-cloze' && session.kind==='subject' && session.stage==='fullWrite' && session.reviewMode) {
     const topic=topicById.get(session.items[session.index].id);
@@ -5063,7 +5079,7 @@ document.addEventListener('click',e=>{
   }
   if (a==='start-repair' && session.stage==='fullFeedback') {
     session.marks=mergeMarks(session.mistakes,writingSource().text.length);session.practicePhase='repair';
-    session.stage='markCopy';session.round=1;session.fills={};session.fillErrors=[];session.clozeFeedback=false;session.hintIndex=null;
+    session.stage='markCopy';session.round=1;session.fills={};session.fillErrors=[];session.copyIndices=null;session.clozeFeedback=false;session.hintIndex=null;
     session.draft='';session.problem='';persistSession();render(true);focusWriting();return;
   }
   if (a==='reveal') {session.revealed=!session.revealed;persistSession();render(false);return;}
