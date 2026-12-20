@@ -199,6 +199,14 @@ textarea {display:block;width:100%;min-height:130px;padding:12px 14px;resize:ver
 .fill-reference {margin-bottom:8px}
 .subject-toolbar {position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0;margin:0 0 8px}
 .subject-toolbar+.inline-tools {margin-top:10px}
+.direct-options {padding:16px 20px;margin:0 0 16px}
+.direct-options fieldset {border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}
+.direct-options legend {font-weight:700;margin-bottom:10px;padding:0}
+.direct-option {display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.direct-option:has(input:checked) {border-color:var(--red-line);background:var(--red-soft)}
+.direct-option input {accent-color:var(--red);margin-top:5px}
+.direct-option b,.direct-option small {display:block}
+.direct-option small {color:var(--muted);font-size:13px;margin-top:2px}
 .player:has(.subject-toolbar) .mark-toolbar {top:57px}
 .fill-hint {font-size:12px;line-height:1.4;color:var(--red);border:1px solid var(--red-line);border-radius:5px;padding:2px 5px;white-space:nowrap;background:#fff}
 .fill-hint:hover {background:var(--red-soft)}
@@ -4162,6 +4170,7 @@ let view='home', mode='choice', scope='all', type='all', qty=10;
 let wrongKind='all', wrongChapter='all', search='', sort='recent', wrongLayout='bubbles';
 let selectedFields = new Set(), answerSet = new Set(), feedback='', revealed=false;
 let session = stats.session;
+let directMenu=false, directChoice='cloze';
 if (session && !validSession(session)) {session=null;stats.session=null;save();}
 if (session && session.kind==='subject' && session.flowVersion!==3) {
   if (session.flowVersion===2) {
@@ -4452,6 +4461,7 @@ window.addEventListener('storage',e=>{
 });
 function persistSession() {stats.session=session;save();}
 function initItem() {
+  directMenu=false;directChoice='cloze';
   session.stage=session.kind==='choice'?'choice':'select';
   session.selection=[];session.submitted=false;session.resultCorrect=false;
   session.fields=[];session.draftFields=[];session.draftBlanks={};session.blanks={};
@@ -4459,6 +4469,7 @@ function initItem() {
   if (session.kind==='subject') {
     session.flowVersion=3;session.marks=[];session.hintChars=0;session.practicePhase='initial';
     session.fills={};session.fillErrors=[];session.hintIndex=null;session.mistakes=[];session.reviewMode=false;session.notice='';
+    session.directTarget=null;session.directReturn=null;
     const item=session.items[session.index], topic=topicById.get(item.id);
     const original=highlights.get(topic.id);
     if (original && original.length) {
@@ -4643,7 +4654,9 @@ function subjectPlayer() {
       '<button class="link-btn" data-act="undo-mark" '+(!marks.length?'disabled':'')+'>撤销最后一处</button>'+
       '<button class="link-btn" data-act="clear-marks" '+(!marks.length?'disabled':'')+'>清空标记</button></div>'+
       '<div class="passage select-passage" id="mark-passage" tabindex="0">'+markedPassage(text,marks,false)+'</div>'+
-      '<div class="actions"><button class="primary" data-act="start-marked" '+(!marks.length?'disabled':'')+'>开始三次抄写 '+ico('next',17)+'</button></div>';
+      (session.directTarget==='cloze'?'<p class="subtle">标记需要挖空的文字后，可直接开始填空默写。</p>':'')+
+      '<div class="actions">'+(session.directTarget==='cloze'?'<button class="secondary" data-act="cancel-direct-mark">返回</button>':'')+
+      '<button class="primary" data-act="start-marked" '+(!marks.length?'disabled':'')+'>'+(session.directTarget==='cloze'?'开始挖空默写':'开始三次抄写')+' '+ico('next',17)+'</button></div>';
   } else if (stage==='markCopy'||stage==='cloze') {
     const copy=stage==='markCopy';
     const parts=fillParts(text,marks,session.practicePhase==='repair');
@@ -4693,10 +4706,23 @@ function subjectPlayer() {
     (session.items[session.index].fieldId?'<span class="tag">错句复习</span>':'')+'</div>'+
     '<h1 class="question-text">'+esc(t.title)+'</h1>'+body+'</section>';
 }
+function directOptions() {
+  if (!directMenu) return '<div id="direct-options" hidden></div>';
+  return '<section class="direct-options panel" id="direct-options" aria-label="选择直接默写方式">'+
+    '<fieldset><legend>选择默写方式</legend>'+
+    [['cloze','直接默写挖空','填写已标记的文字，首次练习可先选择高亮。'],
+     ['full','直接全文默写','仅根据标题默写完整文段。']].map(([value,label,description])=>
+      '<label class="direct-option"><input type="radio" name="direct-choice" id="direct-choice-'+value+'" value="'+value+'" '+
+      (directChoice===value?'checked':'')+'><span><b>'+label+'</b><small>'+description+'</small></span></label>').join('')+
+    '</fieldset><div class="actions"><button class="secondary" data-act="direct-close">取消</button>'+
+    '<button class="primary" data-act="direct-start">进入默写 '+ico('next',17)+'</button></div></section>';
+}
 function playerView() {
   if (!session) {view='home';return configHome();}
   return '<div class="player"><div class="inline-tools '+(session.kind==='subject'?'subject-toolbar':'')+'"><button class="secondary" data-act="pause">'+ico('back',16)+'返回练习中心</button>'+
+    (session.kind==='subject'&&session.stage!=='subjectEnd'?'<button class="secondary" data-act="direct-open" aria-expanded="'+directMenu+'" aria-controls="direct-options">'+ico('pen',16)+'直接默写</button>':'')+
     (session.kind==='subject'&&session.stage!=='subjectEnd'?'<button class="secondary" data-act="skip-subject">跳过本题 '+ico('next',16)+'</button>':'')+'</div>'+
+    (session.kind==='subject'?directOptions():'')+
     '<button class="note-fab" data-act="note-current">'+ico('notes',20)+'记笔记</button>'+
     progress()+(session.kind==='choice'?choicePlayer():subjectPlayer())+
     (session.kind==='subject'&&session.stage!=='subjectEnd'?'<div class="actions"><button class="secondary" data-act="skip-subject">跳过本题，稍后复习</button></div>':'')+'</div>';
@@ -4764,6 +4790,60 @@ function startOriginalCloze(topic, reason) {
   session.stage='cloze';session.fills={};session.fillErrors=[];session.hintIndex=null;
   session.draft='';session.problem='';session.notice=reason;
   persistSession();render(true);focusWriting();
+}
+function saveSelectedHighlights(topic) {
+  if (!rememberHighlights(topic,session.marks)) toast('高亮暂存于本次页面，本地保存不可用。');
+}
+function enterDirect() {
+  if (!session || session.kind!=='subject') return;
+  const {topic,text}=writingSource(), stage=session.stage;
+  directMenu=false;
+  if (directChoice==='full') {
+    // A selection made on the marking screen still becomes the first saved selection.
+    if (stage==='select' && fillParts(text,session.marks).length) saveSelectedHighlights(topic);
+    if (stage==='select' && session.directReturn?.stage==='fullWrite') {
+      const previous=session.directReturn;
+      Object.assign(session,previous);
+      if (highlights.has(topic.id)) {
+        session.marks=highlights.get(topic.id).map(r=>r.slice());
+        session.reviewMode=true;session.practicePhase='originalReview';
+      }
+    } else if (stage!=='fullWrite') {
+      const original=highlights.get(topic.id);
+      session.stage='fullWrite';session.draft='';session.problem='';session.notice='';
+      session.fills={};session.fillErrors=[];session.hintIndex=null;
+      session.reviewMode=!!original;session.practicePhase=original?'originalReview':'initial';
+      session.marks=original?original.map(r=>r.slice()):[];
+    }
+    session.directTarget=null;session.directReturn=null;
+    persistSession();render(true);focusWriting();return;
+  }
+  if (stage==='cloze') {persistSession();render(false);focusWriting();return;}
+  let marks, phase, review;
+  if (stage==='select' && fillParts(text,session.marks).length) {
+    saveSelectedHighlights(topic);marks=session.marks;phase='initial';review=true;
+  } else if (stage==='markCopy' && fillParts(text,session.marks,session.practicePhase==='repair').length) {
+    marks=session.marks;phase=session.practicePhase;review=session.reviewMode;
+  } else if (highlights.has(topic.id)) {
+    marks=highlights.get(topic.id);phase='originalReview';review=true;
+  }
+  if (!marks) {
+    if (stage!=='select') {
+      const keys=['stage','marks','practicePhase','reviewMode','round','draft','problem','notice','fills','fillErrors','hintIndex','mistakes'];
+      session.directReturn=Object.fromEntries(keys.map(k=>[k,session[k]]));
+      session.stage='select';session.marks=[];session.problem='';session.notice='';
+    }
+    session.directTarget='cloze';persistSession();render(true);
+    document.getElementById('mark-passage')?.focus();return;
+  }
+  session.marks=marks.map(r=>r.slice());session.practicePhase=phase;session.reviewMode=!!review;
+  session.stage='cloze';session.round=1;session.draft='';session.problem='';session.notice='';
+  session.fills={};session.fillErrors=[];session.hintIndex=null;session.directTarget=null;session.directReturn=null;
+  persistSession();render(true);focusWriting();
+}
+function cancelDirectMark() {
+  if (session.directReturn) Object.assign(session,session.directReturn);
+  session.directTarget=null;session.directReturn=null;persistSession();render(true);focusWriting();
 }
 function checkFills() {
   const {topic,text}=writingSource(), stage=session.stage;
@@ -4903,6 +4983,18 @@ document.addEventListener('click',e=>{
   if (a==='submit-choice') {submitChoice();return;}
   if (a==='next') {if(session) finishItem();return;}
   if (!session) return;
+  if (session.kind==='subject') {
+    if (a==='direct-open') {
+      directMenu=!directMenu;render(false);
+      if (directMenu) document.getElementById('direct-choice-'+directChoice)?.focus();
+      return;
+    }
+    if (a==='direct-close') {
+      directMenu=false;render(false);document.querySelector('[data-act="direct-open"]')?.focus();return;
+    }
+    if (a==='direct-start') {enterDirect();return;}
+    if (a==='cancel-direct-mark' && session.stage==='select') {cancelDirectMark();return;}
+  }
   if (session.kind==='subject' && session.stage==='select') {
     if (a==='add-mark') {
       const range=selectionOffsets()||pendingSelection;
@@ -4915,9 +5007,8 @@ document.addEventListener('click',e=>{
     else if (a==='clear-marks') {session.marks=[];pendingSelection=null;}
     else if (a==='start-marked') {
       if (!session.marks.length) return;
-      if (!rememberHighlights(topicById.get(session.items[session.index].id),session.marks)) {
-        toast('高亮暂存于本次页面，本地保存不可用。');
-      }
+      if (session.directTarget==='cloze') {directChoice='cloze';enterDirect();return;}
+      saveSelectedHighlights(topicById.get(session.items[session.index].id));
       session.stage='markCopy';session.round=1;session.draft='';session.problem='';session.fills={};session.fillErrors=[];
     } else return;
     persistSession();render(false);if(session.stage==='markCopy')focusWriting();return;
@@ -4946,6 +5037,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
+  if (el.name==='direct-choice' && ['cloze','full'].includes(el.value)) {directChoice=el.value;return;}
   if (el.dataset.change) {
     const k=el.dataset.change;
     if (k==='type'||k==='scope') {if(k==='type')type=el.value;else scope=el.value;qty=Math.min(qty,Math.max(1,available().length));render(false);}
@@ -5012,7 +5104,7 @@ document.addEventListener('submit',e=>{
     if (updateNote(true)) document.getElementById('note-dialog').close();
     return;
   }
-  if(e.target.id==='dict-form'){e.preventDefault();if(session)checkWriting();}
+  if(e.target.id==='dict-form'){e.preventDefault();directMenu=false;if(session)checkWriting();}
 });
 render(false);
 })();
