@@ -211,6 +211,14 @@ textarea {display:block;width:100%;min-height:130px;padding:12px 14px;resize:ver
 .sentence-text {line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
 .sentence-link {color:var(--red-dark);background:white;border:1px solid var(--red-line);border-radius:16px;padding:3px 10px;text-decoration:none;font-size:13px}
 .sentence-link:hover {text-decoration:underline}
+.wrong-practice {margin-bottom:16px}
+.wrong-practice-types {display:flex;flex-wrap:wrap;gap:8px 16px;border:0;padding:0;margin:0 0 14px}
+.wrong-practice-types legend {font-size:14px;font-weight:650;padding:0;margin-bottom:7px}
+.wrong-practice-types label {display:flex;align-items:center;gap:6px;cursor:pointer}
+.wrong-practice-types input {accent-color:var(--red)}
+.wrong-practice-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wrong-practice-actions .text-input {flex:0 0 85px;width:85px}
+.wrong-practice-actions .primary {margin-left:auto}
 .fill-reference {margin-bottom:8px}
 .subject-toolbar {position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0;margin:0 0 8px}
 .subject-toolbar+.inline-tools {margin-top:10px}
@@ -4183,6 +4191,7 @@ function save() {
 }
 let view='home', mode='choice', scope='all', type='all', qty=10;
 let wrongKind='all', wrongChapter='all', search='', sort='recent', wrongLayout='bubbles';
+let wrongPracticeTypes=new Set(['single','multi','subject']), wrongPracticeQty='';
 let selectedFields = new Set(), answerSet = new Set(), feedback='', revealed=false;
 let session = stats.session;
 let directMenu=false, directChoice='cloze';
@@ -4208,6 +4217,8 @@ if (session && session.kind==='subject' && session.practicePhase==='initial' &&
 function validSession(s) {
   if (!s || !Array.isArray(s.items) || !s.items.length || !['choice','subject'].includes(s.kind) ||
       !Number.isInteger(s.index) || s.index<0 || s.index>=s.items.length) return false;
+  if (s.mixed) return s.items[s.index].kind===s.kind && s.items.every(i=>
+    i.kind==='choice'?choiceById.has(i.id):i.kind==='subject'&&topicById.has(i.id));
   return s.items.every(i => s.kind==='choice' ? choiceById.has(i.id) : topicById.has(i.id));
 }
 function toast(message) {
@@ -4322,12 +4333,54 @@ function chartPanel(n) {
     (recent.length?recent.map(e=>'<button class="record-row" style="width:100%;text-align:left" data-act="review" data-id="'+esc(e.id)+'"><span class="truncate"><b>'+esc(e.title)+'</b><small>'+(e.kind==='choice'?esc(bank.chapters[e.chapter]):'主观题')+'</small></span><span class="record-count">'+e.count+' 次</span></button>').join(''):
     '<div class="empty"><strong>还没有错题</strong>练习答错后会在这里显示。</div>')+'</section>';
 }
+function wrongPracticeItems(types=wrongPracticeTypes) {
+  const items=new Map();
+  for (const entry of wrongEntries()) {
+    if (entry.kind==='choice') {
+      const q=choiceById.get(entry.id);
+      if (types.has(q.type)) items.set('choice:'+q.id,{id:q.id,kind:'choice'});
+    } else if (types.has('subject')) {
+      const id=entry.topicId, key='subject:'+id;
+      if (!items.has(key)||entry.id===id) {
+        items.set(key,{id,kind:'subject',...(entry.id!==id?{fieldId:entry.id}:{})});
+      }
+    }
+  }
+  return Array.from(items.values());
+}
+function wrongPracticePanel() {
+  const count=wrongPracticeItems().length;
+  return '<section class="panel panel-pad wrong-practice"><div class="panel-head"><div><h2>错题随机练习</h2>'+
+    '<p>从全部错题中按所选题型打乱顺序练习。</p></div></div>'+
+    '<fieldset class="wrong-practice-types"><legend>选择练习题型</legend>'+
+    [['single','单选题'],['multi','多选题'],['subject','主观题']].map(([value,label])=>
+      '<label><input type="checkbox" name="wrong-practice-type" value="'+value+'" '+(wrongPracticeTypes.has(value)?'checked':'')+'>'+label+'</label>').join('')+
+    '</fieldset><div class="wrong-practice-actions"><label for="wrong-practice-qty">练习数量</label>'+
+    '<input class="text-input" id="wrong-practice-qty" type="number" min="1" step="1" placeholder="全部" value="'+esc(wrongPracticeQty)+'">'+
+    '<span class="subtle" id="wrong-practice-available">可练习 '+count+' 道</span>'+
+    '<button class="primary" data-act="start-wrong-practice" id="start-wrong-practice" '+(!count?'disabled':'')+'>开始随机练习</button></div></section>';
+}
+function refreshWrongPractice() {
+  const count=wrongPracticeItems().length;
+  const label=document.getElementById('wrong-practice-available'), button=document.getElementById('start-wrong-practice');
+  if (label) label.textContent='可练习 '+count+' 道';
+  if (button) button.disabled=!count;
+}
+function startWrongPractice() {
+  const list=wrongPracticeItems();
+  if (!list.length) {toast('所选题型暂无错题。');return;}
+  const requested=Number(wrongPracticeQty);
+  const count=wrongPracticeQty===''?list.length:Math.max(1,Math.min(list.length,Math.floor(requested)||1));
+  const items=shuffled(list).slice(0,count);
+  begin(items[0].kind,items,true);
+}
 function wrongView() {
   const all=wrongEntries();
   let rows=all.filter(e=>(wrongKind==='all'||e.kind===wrongKind)&&(wrongChapter==='all'||e.chapter===Number(wrongChapter))&&
     (!search||(e.title+' '+e.detail).toLowerCase().includes(search.toLowerCase())));
   rows.sort((a,b)=>sort==='count'?b.count-a.count||b.at-a.at:b.at-a.at);
   return '<div class="view-header"><div><h1>错题本</h1><p>点击错题即可重新练习，累计错误次数会持续保留。</p></div><span class="count-pill">'+all.length+' 道</span></div>'+
+    wrongPracticePanel()+
     '<section class="panel panel-pad"><div class="filters"><select aria-label="错题类型" data-change="wrongKind">'+
     [['all','全部题型'],['choice','选择题'],['subject','主观题']].map(([v,l])=>'<option value="'+v+'" '+(wrongKind===v?'selected':'')+'>'+l+'</option>').join('')+'</select>'+
     '<select aria-label="章节筛选" data-change="wrongChapter"><option value="all">全部章节</option>'+
@@ -4499,10 +4552,10 @@ function initItem() {
     }
   }
 }
-function begin(kind, items) {
+function begin(kind, items, mixed=false) {
   if (!items.length) {toast('当前范围没有可练习的题目。');return;}
   if (session && !window.confirm('开始新练习会替换尚未结束的练习进度。继续吗？')) return;
-  session={kind:kind,items:items,index:0,results:[]};
+  session={kind:kind,items:items,index:0,results:[],mixed:mixed};
   initItem(); persistSession(); view='player'; render(true);
 }
 function randomStart() {
@@ -4806,7 +4859,7 @@ function playerView() {
 }
 let summary=null;
 function sessionSummary() {
-  return {kind:session.kind,total:session.items.length,correct:session.results.filter(r=>r&&!r.skipped&&r.correct).length,
+  return {kind:session.mixed?'mixed':session.kind,total:session.items.length,correct:session.results.filter(r=>r&&!r.skipped&&r.correct).length,
     completed:session.results.filter(r=>r&&!r.skipped).length,pending:(session.deferred||[]).length};
 }
 function showSummary() {
@@ -4829,19 +4882,22 @@ function advanceItem(skipped) {
     if (index+1>=session.items.length) {showSummary();return;}
     session.index++;
   }
+  if (session.mixed) session.kind=session.items[session.index].kind;
   initItem();persistSession();render(true);
 }
 function finishItem() {advanceItem(false);}
 function retryDeferred() {
   if (!session||!session.deferred?.length) return;
   session.waiting=false;session.retrying=true;session.retryQueue=session.deferred.slice();session.retryPos=0;
-  session.index=session.retryQueue[0];initItem();persistSession();view='player';render(true);
+  session.index=session.retryQueue[0];
+  if (session.mixed) session.kind=session.items[session.index].kind;
+  initItem();persistSession();view='player';render(true);
 }
 function doneView() {
   if (!summary) return configHome();
   return '<div class="player"><section class="panel question-panel center"><div class="result-mark">'+ico('check',30)+'</div>'+
     '<h1>'+(summary.pending?'本轮练习结束':'练习已完成')+'</h1><p class="subtle">'+
-    (summary.pending?'还有 '+summary.pending+' 题已跳过，可继续复习。':summary.kind==='choice'?'本组选择题成绩':'主观题文段已完成默写')+'</p>'+
+    (summary.pending?'还有 '+summary.pending+' 题已跳过，可继续复习。':summary.kind==='mixed'?'本组错题练习成绩':summary.kind==='choice'?'本组选择题成绩':'主观题文段已完成默写')+'</p>'+
     '<div class="stats-grid" style="margin-top:22px"><div class="panel metric"><span>完成题数</span><strong>'+summary.completed+'</strong></div>'+
     '<div class="panel metric"><span>首次答对</span><strong>'+summary.correct+'</strong></div>'+
     '<div class="panel metric"><span>'+(summary.pending?'待复习':'首次正确率')+'</span><strong>'+
@@ -5046,6 +5102,7 @@ document.addEventListener('click',e=>{
   if (a==='preset') {updateQty(b.dataset.qty);return;}
   if (a==='step') {updateQty(qty+Number(b.dataset.step));return;}
   if (a==='start') {randomStart();return;}
+  if (a==='start-wrong-practice') {startWrongPractice();return;}
   if (a==='resume') {if(session){if(session.waiting){summary=sessionSummary();view='done';}else view='player';render(true);}return;}
   if (a==='skip-subject' && session?.kind==='subject' && session.stage!=='subjectEnd') {
     if (session.stage==='select' && session.marks.length) {
@@ -5133,6 +5190,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
+  if (el.name==='wrong-practice-type' && ['single','multi','subject'].includes(el.value)) {
+    if (el.checked) wrongPracticeTypes.add(el.value); else wrongPracticeTypes.delete(el.value);
+    refreshWrongPractice();return;
+  }
   if (el.name==='direct-choice' && ['cloze','full'].includes(el.value)) {directChoice=el.value;return;}
   if (el.dataset.change) {
     const k=el.dataset.change;
@@ -5164,6 +5225,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   const el=e.target;
+  if (el.id==='wrong-practice-qty') {wrongPracticeQty=el.value;return;}
   if (el.id==='note-title'||el.id==='note-body') {updateNote(false);return;}
   if (el.id==='note-search') {
     noteSearch=el.value;
